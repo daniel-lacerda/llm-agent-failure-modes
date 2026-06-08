@@ -1,0 +1,16 @@
+# uv project state
+.venv/
+__pycache__/
+*.pyc
+
+# Experimental data — preserved locally, not in git.
+# The traces and results are large and contain prompt outputs that should
+# stay out of public history. Versioning of the *code* is what guarantees
+# reproducibility; raw outputs are archived separately by Daniel.
+data/traces/
+data/results/
+data/gold/
+data/logs/
+
+# Local env
+.env

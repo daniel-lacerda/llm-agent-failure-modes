@@ -1,0 +1,52 @@
+# Configuração do experimento.
+# Versionado em git: alterar este arquivo significa que a próxima rodada é
+# metodologicamente distinta da anterior. Use com cuidado.
+
+# Mês de referência analisado pelo agente.
+# Formato: YYYY-MM.
+reference_month: "2026-04"
+
+# Tipos de oportunidade a serem identificadas. Devem corresponder aos `opportunity_type`
+# do schema Gold em opportunity_schema.json.
+opportunity_types:
+  - "abandoned_cart"
+  - "birthday"
+
+# Modelos a executar. O experimento roda CADA modelo sobre CADA empresa.
+models:
+  - provider: "openai"
+    name: "gpt-5.4"
+    id: "gpt-5.4"
+  - provider: "anthropic"
+    name: "claude-sonnet-4-6"
+    id: "global.anthropic.claude-sonnet-4-6"
+
+# Orçamento de tool calls por execução do agente.
+# Esgotar este orçamento marca a execução como `budget_exhausted` (modo de falha).
+tool_call_budget: 50
+
+# Paralelismo de execuções por modelo (não somar entre modelos).
+# Tier 2 da Anthropic suporta 80k input tokens/min — voltamos a 10 paralelos.
+# Retry com backoff implementado em providers/anthropic_provider.py se mesmo
+# assim estourar.
+max_concurrent_per_model: 10
+
+# Tamanho máximo de linhas retornadas em sample_rows e execute_sql.
+sample_rows_max_n: 20
+execute_sql_max_rows: 100
+
+# Timeout para queries SQL arbitrárias (segundos).
+sql_query_timeout_seconds: 30
+
+# Caminhos.
+paths:
+  domains_mapping: "config/domains_mapping.yaml"
+  opportunity_schema: "config/opportunity_schema.json"
+  system_prompt_template: "agent/prompts/system_prompt_template.md"
+  domain_overview: "agent/prompts/domain_overview.md"
+  platform_description: "agent/prompts/platform_description.md"
+  opportunities_spec: "agent/prompts/opportunities_spec.md"
+  benchmark: "agent/prompts/benchmark.md"
+  traces_dir: "data/traces"
+  results_dir: "data/results"
+  pilot_company_list: "config/pilot_companies.txt"

@@ -216,3 +216,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# TCC — Dados do experimento (NÃO versionar)
+# ---------------------------------------------------------------------------
+# São dados reais de produção da Zoppy (amostras de clientes, faturamento) e
+# insubstituíveis (o banco não está mais acessível). Repositório é público:
+# mantê-los fora do git é deliberado. Backup redundante por fora (ver HANDOFF).
+experiment/data/traces/
+experiment/data/results/
+experiment/data/gold/
+experiment/data/logs/
+
+# Segredos do experimento (chaves OpenAI/Bedrock, credenciais MySQL)
+experiment/.env

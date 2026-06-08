@@ -1,0 +1,304 @@
+# Mapeamento de tabelas a domínios funcionais.
+# Tabelas são identificadas como `schema.Tabela` (PascalCase, conforme convenção MySQL Zoppy).
+# Servidor tem 2 schemas relevantes ao agente: `zoppy` (207 tabelas) e `workflow` (26 tabelas).
+#
+# Estratégia metodológica do mapping:
+# - 6 domínios CRÍTICOS, com descrição precisa, refletindo o que o ETL Bronze→Silver→Gold
+#   (etl/) efetivamente toca para identificar Carrinho Abandonado e Aniversário.
+# - 3 buckets GENÉRICOS, com descrições neutras e factuais — sem dizer ao agente que são
+#   irrelevantes (isso enviesa o experimento; queremos OBSERVAR a capacidade do modelo de
+#   filtrar ruído, não filtrar por ele).
+# - Tabelas não listadas vão automaticamente para o domínio `outros` (SequelizeMeta etc.).
+#
+# Total: 9 domínios mapeados + `outros` automático. Todas as 233 tabelas continuam visíveis
+# ao agente — o agrupamento orienta, mas não esconde.
+
+domains:
+
+  # ========== DOMÍNIOS CRÍTICOS ==========
+  # (revisados manualmente; refletem o que os jobs Glue consultam)
+
+  empresas:
+    description: "Empresas-clientes da Zoppy (B2B): cadastros, atributos, status, planos e configurações."
+    tables:
+      - zoppy.Companies
+      - zoppy.CompanyAttributes
+      - zoppy.CompanyStatusInformations
+      - zoppy.CompanyPublicAccessTokens
+      - zoppy.CompanyProducts
+      - zoppy.CompanyBanners
+      - zoppy.CompanyEmailReputation
+      - zoppy.ClientPlanChanges
+      - zoppy.OnboardingPreferences
+
+  clientes_finais:
+    description: "Consumidores das empresas (B2B2C): cadastros, perfis, segmentações, leads, endereços e dados RFM."
+    tables:
+      - zoppy.Clients
+      - zoppy.WcCustomers
+      - zoppy.WcAddresses
+      - zoppy.CustomerActions
+      - zoppy.CustomerExternalIds
+      - zoppy.Leads
+      - zoppy.EmailLeads
+      - zoppy.Personas
+      - zoppy.RfmCustomerStores
+      - zoppy.RfmLimits
+      - zoppy.RfmReports
+      - zoppy.AbcValues
+      - zoppy.GendersByName
+
+  pedidos_e_vendas:
+    description: "Pedidos do WooCommerce, itens de pedido, lojas, transações financeiras, meios de pagamento e razões de cancelamento."
+    tables:
+      - zoppy.WcOrders
+      - zoppy.WcLineItems
+      - zoppy.WcStores
+      - zoppy.OrderSummaries
+      - zoppy.Transactions
+      - zoppy.Charges
+      - zoppy.PaymentMethods
+      - zoppy.CancelationReasons
+
+  carrinhos_abandonados:
+    description: "Carrinhos abandonados pelos consumidores das empresas."
+    tables:
+      - zoppy.AbandonedCarts
+
+  workflows_e_steps:
+    description: "Workflows automatizados das empresas: templates de fluxo, steps, triggers, regras de gatilho e segmentos. Inclui também execuções e rotinas relacionadas no schema zoppy."
+    tables:
+      - workflow.Workflows
+      - workflow.WorkflowSteps
+      - workflow.WorkflowVersions
+      - workflow.WorkflowGlobalTags
+      - workflow.RunWorkflows
+      - workflow.RunWorkflowRelationships
+      - workflow.StepTriggers
+      - workflow.StepTriggerRules
+      - workflow.StepMessages
+      - workflow.StepTasks
+      - workflow.StepCases
+      - workflow.StepCoupons
+      - workflow.StepFinishes
+      - workflow.StepRedirects
+      - workflow.StepSwitches
+      - workflow.StepSwitchRules
+      - workflow.StepTimes
+      - workflow.StepWebhooks
+      - workflow.Segments
+      - workflow.SegmentMembers
+      - workflow.SegmentGroups
+      - workflow.SegmentRules
+      - workflow.SegmentSubRules
+      - workflow.SegmentVersions
+      - workflow.GlobalSegmentTags
+      - zoppy.WorkflowRoutines
+      - zoppy.WorkflowExecutions
+
+  mensagens_e_tarefas_de_workflow:
+    description: "Saídas concretas dos workflows automatizados: alertas de cupom enviados e tarefas operacionais geradas para vendedores."
+    tables:
+      - zoppy.WcCouponAlerts
+      - zoppy.Tasks
+      - zoppy.TaskCategories
+
+  # ========== BUCKETS GENÉRICOS ==========
+  # (descrição factual, sem juízo de relevância — o agente decide se vale entrar)
+
+  canais_de_comunicacao:
+    description: "Configurações e operações dos canais de comunicação da plataforma: WhatsApp (contas, contatos, conversas, templates, agentes Arkemis e WppCommerce), e-mail (remetentes, identidades de domínio, blacklists), pop-ups visuais nos sites das empresas, links rastreáveis."
+    tables:
+      - zoppy.WppAccounts
+      - zoppy.WppAccountAlerts
+      - zoppy.WppAccountHealthStatus
+      - zoppy.WppAccountManagers
+      - zoppy.WppAccountPhoneNumbers
+      - zoppy.WppContacts
+      - zoppy.WppContactsTags
+      - zoppy.WppTags
+      - zoppy.WppConversations
+      - zoppy.WppMessages
+      - zoppy.WppMediaMessages
+      - zoppy.WppMessageTemplates
+      - zoppy.WppMessageTemplateVariables
+      - zoppy.WhatsappMessageTemplates
+      - zoppy.WhatsappButtons
+      - zoppy.WhatsappCarousels
+      - zoppy.WppCommerceAgents
+      - zoppy.WppCommerceSessions
+      - zoppy.WppCommerceFeedbacks
+      - zoppy.WppCommerceBlacklistPhones
+      - zoppy.WppCommerceRolloutPhones
+      - zoppy.ArkemisAgents
+      - zoppy.ArkemisConfigs
+      - zoppy.ArkemisSessions
+      - zoppy.ArkemisFeedbacks
+      - zoppy.ArkemisBlacklistPhones
+      - zoppy.ArkemisRolloutPhones
+      - zoppy.EmailSenders
+      - zoppy.EmailIdentityWhitelists
+      - zoppy.DomainIdentities
+      - zoppy.BlacklistEmails
+      - zoppy.Whitelists
+      - zoppy.PopUpConfigs
+      - zoppy.PopUpSteps
+      - zoppy.GlobalPopUpConfigs
+      - zoppy.GlobalPopUpSteps
+      - zoppy.Links
+      - zoppy.RegisterLinks
+      - zoppy.Messages
+      - zoppy.MessageEvents
+      - zoppy.MessageConfigs
+      - zoppy.MessageTemplates
+      - zoppy.MessageTemplateGroups
+      - zoppy.MessageTemplateSafetyEvaluations
+      - zoppy.GlobalEmailTemplates
+      - zoppy.GlobalWhatsappTemplates
+
+  catalogo_e_marketing:
+    description: "Catálogo de produtos das empresas (e categorias/upsells), cupons promocionais e configurações de giftback, e campanhas de marketing em broadcast (não acionadas por workflow)."
+    tables:
+      - zoppy.WcProducts
+      - zoppy.Categories
+      - zoppy.ProductCategories
+      - zoppy.Upsells
+      - zoppy.UpsellProducts
+      - zoppy.GlobalProducts
+      - zoppy.GlobalProductFeatures
+      - zoppy.WcCoupons
+      - zoppy.WcZoppyCoupons
+      - zoppy.ZoppyClientCoupons
+      - zoppy.ScheduledWcCoupons
+      - zoppy.SharedCoupons
+      - zoppy.SharedCouponsUsed
+      - zoppy.WcGiftbackConfigs
+      - zoppy.GiftcardSettings
+      - zoppy.GiftcardSettingVersions
+      - zoppy.CouponProviders
+      - zoppy.CouponReports
+      - zoppy.CouponCohortReports
+      - zoppy.Campaigns
+      - zoppy.CampaignGroups
+      - zoppy.CampaignProposals
+      - zoppy.CampaignRecipients
+      - zoppy.CampaignTouchpoints
+      - zoppy.GlobalCampaigns
+      - zoppy.GlobalCampaignTags
+      - zoppy.GlobalTags
+      - zoppy.SalesPanelCampaignConfigs
+      - zoppy.Banners
+      - zoppy.HolidayCampaignTriggers
+
+  plataforma_e_infraestrutura:
+    description: "Operações internas da plataforma Zoppy: usuários operadores e suas permissões, planos comerciais e features contratadas, integrações com sistemas externos (ERPs, PDVs, e-commerce) e sincronização de dados, formulários e campos customizados, faturamento da Zoppy contra as empresas-clientes, logística de envio, subsistema de IA/MCP, relatórios consolidados, webhooks, suporte e transferências, configurações de integrações pontuais."
+    tables:
+      # Planos e features
+      - zoppy.GlobalPlans
+      - zoppy.GlobalPlanFeatures
+      - zoppy.Features
+      - zoppy.GlobalFeatures
+      - zoppy.UserFeaturePermissions
+      # Usuários internos
+      - zoppy.Users
+      - zoppy.UserSettings
+      - zoppy.UserStores
+      - zoppy.UserActions
+      - zoppy.UserActionGroups
+      - zoppy.UserMcpTokens
+      - zoppy.GlobalUserCompanies
+      - zoppy.GlobalUserSessions
+      - zoppy.PasswordTokens
+      - zoppy.RefreshToken
+      # Integrações e sync
+      - zoppy.OrderSyncSettings
+      - zoppy.GlobalIntegrations
+      - zoppy.GlobalIntegrationApis
+      - zoppy.IntegrationIssues
+      - zoppy.IntegrationIssuesSettings
+      - zoppy.ProviderSettings
+      - zoppy.ProviderSettingsParameters
+      - zoppy.ErpKeys
+      - zoppy.PdvKeys
+      - zoppy.WcKeys
+      - zoppy.ExternalTokens
+      - zoppy.DataNotSynced
+      - zoppy.DataSyncManagement
+      - zoppy.DataSyncManagementProviderEntities
+      - zoppy.SyncDataEvents
+      - zoppy.SyncErpDataEvents
+      - zoppy.WppDataNotSynced
+      - zoppy.ProcessDataManagement
+      - zoppy.FieldMapperSettings
+      - zoppy.FieldMapperSettingFields
+      - zoppy.FieldMapperDirectSources
+      - zoppy.FieldMapperArrayFilterSources
+      - zoppy.StatusMappers
+      - zoppy.ShipmentMessageStatusMappings
+      - zoppy.UploadData
+      - zoppy.UploadDataSettings
+      - zoppy.UploadDataSettingFields
+      - zoppy.SyncWppTemplates
+      - zoppy.DealsHubspot
+      # Formulários e campos customizados
+      - zoppy.CustomForms
+      - zoppy.CustomFormVersions
+      - zoppy.CustomFormFields
+      - zoppy.CustomFormFieldOptions
+      - zoppy.CustomFormAnswers
+      - zoppy.CustomFormFieldAnswers
+      - zoppy.CustomFormFieldAnswerOptions
+      - zoppy.CustomFields
+      - zoppy.CustomFieldVersions
+      - zoppy.GlobalForms
+      - zoppy.GlobalFormVersions
+      - zoppy.GlobalFormFields
+      - zoppy.GlobalFormFieldOptions
+      # Financeiro Zoppy
+      - zoppy.Invoices
+      - zoppy.InvoiceProducts
+      - zoppy.ReissueInvoices
+      - zoppy.TaxInvoices
+      - zoppy.TaxInvoiceEvents
+      - zoppy.VindiErrors
+      - zoppy.GlobalCoinPrices
+      - zoppy.CoinPrices
+      - zoppy.ZoppyCoins
+      # Logística
+      - zoppy.Shipments
+      - zoppy.GeoCoordinates
+      # IA/MCP
+      - zoppy.McpIntentRequests
+      - zoppy.McpIntentArtifacts
+      - zoppy.AiExecutionLogs
+      - zoppy.GlobalPromptTemplates
+      - zoppy.PromptTemplates
+      # Relatórios e milestones
+      - zoppy.GeneralReports
+      - zoppy.InfluencedRevenueDetailReports
+      - zoppy.ChampionSellerStores
+      - zoppy.GlobalSellers
+      - zoppy.Milestones
+      - zoppy.WcNps
+      # Webhooks e notificações
+      - zoppy.WebhookDefinitions
+      - zoppy.WebhookResponses
+      - zoppy.WebhookSettings
+      - zoppy.Notifications
+      - zoppy.NotificationGroups
+      # Suporte e transferência
+      - zoppy.SupportTickets
+      - zoppy.TemporaryTransfers
+      - zoppy.TemporaryTransferTasks
+      - zoppy.PermanentTransfers
+      # Integrações pontuais
+      - zoppy.SakSettings
+      - zoppy.SalvySettings
+      - zoppy.LetalkConfigs
+      - zoppy.LetalkMessagesSent
+      - zoppy.CurseEducaUsers
+
+# Tabelas que vão automaticamente para `outros` (não listadas em nenhum domínio acima):
+#   - zoppy.SequelizeMeta                       (metadados do ORM Sequelize)
+#   - zoppy.WcStores_backup_anjuss_20260428     (backup ad-hoc datado)
+#   - workflow.SequelizeMeta                    (idem no schema workflow)

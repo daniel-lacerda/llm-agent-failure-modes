@@ -1,0 +1,40 @@
+{
+  "Name": "revenue_engine_events",
+  "JobMode": "SCRIPT",
+  "Description": "Gera eventos de oportunidade (activation/optimization) a partir da tabela Prata workflow_analytics_monthly para consumo pelo serviço de agentes do Agente CSM.",
+  "Role": "arn:aws:iam::891377241798:role/AWSGlueServiceRole-Zoppy-Datalake",
+  "ExecutionProperty": {
+    "MaxConcurrentRuns": 1
+  },
+  "Command": {
+    "Name": "glueetl",
+    "PythonVersion": "3"
+  },
+  "DefaultArguments": {
+    "--job-bookmark-option": "job-bookmark-disable",
+    "--spark-event-logs-path": "s3://aws-glue-assets-891377241798-us-east-1/sparkHistoryLogs/",
+    "--enable-job-insights": "false",
+    "--enable-continuous-cloudwatch-log": "true",
+    "--job-language": "python",
+    "--TempDir": "s3://aws-glue-assets-891377241798-us-east-1/temporary/",
+    "--enable-glue-datacatalog": "true",
+    "--enable-auto-scaling": "true",
+    "--datalake-formats": "iceberg",
+    "--conf": "spark.hadoop.fs.s3a.endpoint.region=us-east-1 --conf spark.sql.files.maxPartitionBytes=536870912"
+  },
+  "MaxRetries": 0,
+  "Timeout": 60,
+  "GlueVersion": "5.1",
+  "NumberOfWorkers": 10,
+  "WorkerType": "G.2X",
+  "ExecutionClass": "FLEX",
+  "Tags": {
+    "Application": "datalake",
+    "BudgetOwner": "squad-ai",
+    "Environment": "production",
+    "ManagedBy": "github-actions",
+    "Name": "revenue_engine_events",
+    "Project": "csm-agent",
+    "Team": "squad-ai"
+  }
+}

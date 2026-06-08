@@ -1,0 +1,32 @@
+[project]
+name = "zoppy-csm-agent-etl"
+version = "0.1.0"
+description = "PySpark Glue jobs for the CSM Agent ETL — runs on AWS Glue 5.1, not locally."
+# Pinned to Glue 5.1's Python runtime so local lint/syntax-check matches what
+# the cluster will actually accept.
+requires-python = ">=3.11,<3.12"
+
+[dependency-groups]
+# pyspark is intentionally absent: these jobs run on AWS Glue, not locally.
+# Type-checking against Spark stubs would add ~300MB for marginal value;
+# the ruff contract below is what catches real issues before push.
+dev = [
+    "ruff>=0.15.4",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "SIM", "RUF", "T20", "UP"]
+# RUF001/002/003 ignored: Portuguese math/punctuation in docstrings is by design.
+# E501 ignored: long Spark SQL strings are allowed.
+# B008/RUF012 carve-outs match the main repo's relaxations for similar patterns.
+ignore = ["E501", "B008", "RUF012", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/**" = ["T20"]   # Operational CLIs print to stdout/stderr by design.
+
+[tool.ruff.lint.isort]
+combine-as-imports = true

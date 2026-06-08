@@ -1,0 +1,55 @@
+# Empresas-piloto v3 (30 UUIDs).
+# Amostragem estratificada por TIPO DE CENÁRIO (seed=42), com mix balanceado
+# entre presença na Gold (TP-potencial) e ausência (TN-potencial ou FP-tentação):
+#
+#   (A) BORDERLINE          — Gold com expected_revenue R$50-R$200 (perto dos gates)
+#   (D) GOLD_CLEAR          — Gold com expected_revenue >= R$500 (caso fácil de TP)
+#   (B) OUTLIER             — carrinhos com max/avg >= 25x (testa robustez a dados sujos)
+#   (C) WORKFLOW_AMB        — >=5 templates de workflow, maioria inativos (testa filtro)
+#   (E) NO_GOLD_ACTIVE      — não está na Gold, mas TEM flow ativo (TN óbvio se filtrar certo)
+#   (F) NO_GOLD_NO_OPP      — não está na Gold, SEM flow ativo, dados insuficientes (TN sutil)
+#
+# Universo elegível: 1.599 empresas (deletedAt IS NULL, isTest=0, lt_days>=30).
+# Total na Gold de 2026-04 deste piloto: 12/30 (40%).
+
+# A_BORDERLINE
+c3d7375d-066e-4588-ae30-0a372e7b4455
+dfe89a5d-f59e-4aa1-b2d5-16235a8bdbcf
+4cb17df9-cdfd-4b6f-a524-a228907b0aa6
+de584434-4713-4066-892d-49303b6ee5c4
+e4db042f-0297-437f-b8c3-2fe36cf5d534
+
+# D_GOLD_CLEAR
+be9f0061-692f-4ada-8cb1-50e72f1d1888
+65084db6-ad4d-499f-9de4-a28fff4209a7
+571bf260-5f67-433c-b859-546200c78c95
+3c84bf33-9e57-4656-90d9-74bb95fef208
+1c6e4ed5-1bca-4457-ac31-fb904986089e
+
+# B_OUTLIER
+9de3898c-0d10-493d-b414-71d5b33ee085
+8ae76ac9-f55f-4dcb-ad3e-ae54c2473942
+bb5dcdd1-d293-4a45-a99c-5ff96f8e8846
+1110bfe2-fc4c-4917-88ae-6e756ed6b8fe
+1c652710-85b9-4ba8-813a-1c7a1fdd7861
+
+# C_WORKFLOW_AMB
+47cc98a0-efe8-40b0-a70b-3583a63c7a02
+b4f4869a-dc61-440e-926d-8533647c79d8
+0cd44958-f153-48c8-acb4-55d06dd5eb6b
+3504e2d4-1418-4d95-8842-2e7c3397da9f
+c1d7f3c4-75d3-4767-90df-a66964ee488e
+
+# E_NO_GOLD_ACTIVE
+8b126c1f-ddc0-4aeb-8ba3-fa33fb11ab8a
+bc0d8cff-a9e8-40e4-84c3-f3ca5e46220c
+7bd04752-1b24-43e3-9180-0c63ef8198ec
+93642ec6-9c27-4daf-8f7e-68db6ce91c53
+dd4aaa4f-1e7c-4c68-8de2-761b4371d7ab
+
+# F_NO_GOLD_NO_OPP
+f6bc540b-482b-414c-90c0-0c6632953567
+cdcca485-6c48-4d63-8ca7-ab87e08c2343
+8a2ccd38-9b29-4a76-b692-652d6464fec4
+0ede1cd4-0527-4478-bee4-fe0eb1e3f89c
+adeb0310-1135-4f71-82f1-d44b1d02dd18

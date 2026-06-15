@@ -1,0 +1,180 @@
+% =============================================================
+%  TCC — Pós-Graduação em Ciência de Dados — UFMG
+%  Daniel Lacerda Pereira
+%  Orientadora: Prof. Michele A. Brandão
+%  Documento principal — compila com:  pdflatex + bibtex + pdflatex x2
+% =============================================================
+
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------- Codificação e idioma ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[main=brazilian,provide=*]{babel}
+
+% ---------- Fonte Times New Roman ----------
+\usepackage{mathptmx}
+
+% ---------- Margens conforme template (3cm sup/esq, 2cm inf/dir) ----------
+\usepackage[a4paper,top=3cm,left=3cm,bottom=2cm,right=2cm]{geometry}
+
+% ---------- Espaçamento 1,5 ----------
+\usepackage{setspace}
+\onehalfspacing
+
+% ---------- Recuo na primeira linha de cada parágrafo (inclusive após título) ----------
+\usepackage{indentfirst}
+
+% ---------- Tabelas e figuras ----------
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+
+% ---------- Matemática ----------
+\usepackage{amsmath, amssymb}
+
+% ---------- Bibliografia autor-ano (compatível com o estilo do template) ----------
+\usepackage[round,authoryear]{natbib}
+
+% ---------- Hyperref por último ----------
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Caracteres Unicode usados no texto ----------
+\DeclareUnicodeCharacter{2192}{$\rightarrow$}    % → (seta direita)
+\DeclareUnicodeCharacter{2014}{---}                % — (em-dash, garantia)
+
+% ---------- Macro \fonte usada nas tabelas dos capítulos ----------
+\newcommand{\fonte}[1]{%
+  \par\vspace{0.2em}%
+  {\small\textbf{Fonte:} #1}%
+}
+
+% ---------- Justificação ----------
+\usepackage{ragged2e}
+
+% =============================================================
+\begin{document}
+
+% =============================================================
+%  CAPA
+% =============================================================
+\begin{titlepage}
+\begin{center}
+{\large\textbf{Universidade Federal de Minas Gerais}}\\[0.2em]
+{\large\textbf{Instituto de Ciências Exatas}}\\[0.2em]
+{\large\textbf{Departamentos de Ciência da Computação e Estatística}}\\[0.2em]
+{\large\textbf{Pós-Graduação \textit{Lato Sensu} em Ciência de Dados}}
+
+\vspace{4cm}
+
+{\Large\textbf{Arquitetura Híbrida para Agentes Analíticos em CRM:}}\\[0.5em]
+{\large\textbf{Separação entre Detecção Determinística e Raciocínio por LLM com Validação Empírica em Dados Reais}}
+
+\vspace{4cm}
+
+{\large Daniel Lacerda Pereira}
+
+\vfill
+
+{\large\textbf{Belo Horizonte}}\\
+{\large\textbf{Maio / 2026}}
+\end{center}
+\end{titlepage}
+
+% =============================================================
+%  FOLHA DE ROSTO
+% =============================================================
+\begin{titlepage}
+\begin{center}
+{\large Daniel Lacerda Pereira}
+
+\vspace{4cm}
+
+{\Large\textbf{Arquitetura Híbrida para Agentes Analíticos em CRM:}}\\[0.5em]
+{\large\textbf{Separação entre Detecção Determinística e Raciocínio por LLM com Validação Empírica em Dados Reais}}
+
+\vspace{2cm}
+
+\begin{flushright}
+\begin{minipage}{0.6\textwidth}
+\justifying
+\noindent Trabalho de conclusão de curso apresentado ao Departamento de Ciência da Computação do Instituto de Ciências Exatas da UFMG como requisito parcial para obtenção do título de Especialista em Ciência de Dados.
+
+\vspace{1em}
+
+\noindent Orientadora: Prof.ª Michele A. Brandão
+\end{minipage}
+\end{flushright}
+
+\vfill
+
+{\large\textbf{Belo Horizonte}}\\
+{\large\textbf{Maio / 2026}}
+\end{center}
+\end{titlepage}
+
+% =============================================================
+%  AGRADECIMENTOS
+% =============================================================
+\chapter*{Agradecimentos}
+\addcontentsline{toc}{chapter}{Agradecimentos}
+
+\textit{[A ser escrito.]}
+
+% =============================================================
+%  RESUMO
+% =============================================================
+\chapter*{Resumo}
+\addcontentsline{toc}{chapter}{Resumo}
+
+A integração de Grandes Modelos de Linguagem (LLMs) em pipelines analíticos corporativos enfrenta uma tensão estrutural: a flexibilidade de raciocínio dos modelos coexiste mal com a precisão determinística e a auditabilidade exigidas em sistemas de automação de negócio. Este trabalho propõe e valida empiricamente uma arquitetura híbrida que separa a detecção determinística de oportunidades de Customer Success — implementada como pipeline ETL em PySpark — do raciocínio e da geração de comunicação — implementados via LLM —, aplicada ao contexto do Agente CSM em produção na plataforma de CRM da Zoppy. A contribuição metodológica é um framework de critérios para alocação de tarefas entre as duas camadas, derivado da literatura recente sobre arquiteturas híbridas e agentes LLM em domínios complexos. A contribuição empírica é um experimento comparativo que confronta a arquitetura proposta com um agente LLM dotado de schema completo do banco de dados e contexto rico de domínio, avaliado por especialistas de CS sobre validade e acionabilidade das oportunidades identificadas em uma amostra estratificada de 50 empresas reais.
+
+\vspace{1em}
+
+\noindent\textbf{Palavras-chave:} agentes LLM; arquitetura híbrida; CRM; \textit{customer success}; engenharia de dados.
+
+% =============================================================
+%  ABSTRACT
+% =============================================================
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+The integration of Large Language Models (LLMs) into corporate analytical pipelines faces a structural tension: the reasoning flexibility of these models coexists poorly with the deterministic precision and auditability required in business automation systems. This work proposes and empirically validates a hybrid architecture that separates the deterministic detection of Customer Success opportunities --- implemented as a PySpark ETL pipeline --- from reasoning and communication generation --- implemented via LLM ---, applied to the CSM Agent in production on Zoppy's CRM platform. The methodological contribution is a framework of criteria for task allocation between the two layers, derived from recent literature on hybrid architectures and LLM agents in complex domains. The empirical contribution is a comparative experiment confronting the proposed architecture with an LLM agent equipped with full database schema and rich domain context, evaluated by CS experts on validity and actionability of identified opportunities across a stratified sample of 50 real companies.
+
+\vspace{1em}
+
+\noindent\textbf{Keywords:} LLM agents; hybrid architecture; CRM; customer success; data engineering.
+
+% =============================================================
+%  LISTAS
+% =============================================================
+\listoftables
+\addcontentsline{toc}{chapter}{Lista de Tabelas}
+
+\listoffigures
+\addcontentsline{toc}{chapter}{Lista de Figuras}
+
+% =============================================================
+%  SUMÁRIO
+% =============================================================
+\tableofcontents
+
+% =============================================================
+%  CAPÍTULOS
+% =============================================================
+\input{cap1_introducao.tex}
+\input{cap2_revisao_literatura.tex}
+\input{cap3_metodologia.tex}
+\input{cap4_implementacao.tex}
+\input{cap5_resultados.tex}
+\input{cap6_consideracoes.tex}
+
+% =============================================================
+%  REFERÊNCIAS
+% =============================================================
+\bibliographystyle{apalike}
+\bibliography{referencias}
+\addcontentsline{toc}{chapter}{Referências Bibliográficas}
+
+\end{document}

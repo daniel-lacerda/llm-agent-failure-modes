@@ -1,0 +1,217 @@
+% ============================================================
+%  CAPÍTULO 4 — IMPLEMENTAÇÃO
+%  TCC: Arquitetura Híbrida para Agentes Analíticos em CRM
+%  Daniel Lacerda Pereira — UFMG / Pós-Graduação em Ciência de Dados
+%  Orientadora: Prof. Michele A. Brandão
+% ============================================================
+
+\chapter{Implementação}
+\label{cap:implementacao}
+
+Este capítulo descreve a implementação do Agente CSM — o sistema construído na Zoppy que instancia a arquitetura híbrida proposta no Capítulo~\ref{cap:metodologia}. A descrição é baseada no sistema em operação; não é uma proposta idealizada nem uma prova de conceito isolada. O objetivo desta descrição não é detalhar tecnologias ou configurações operacionais, mas evidenciar como cada componente materializa as decisões de design descritas no framework do Capítulo~\ref{cap:metodologia} — em particular, onde a fronteira entre processamento determinístico e raciocínio LLM foi traçada e por quê.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 4.1
+% ------------------------------------------------------------------
+\section{Visão Geral da Arquitetura}
+\label{sec:visao-geral}
+
+O Agente CSM opera como um serviço autônomo que consome eventos de oportunidade calculados por uma camada upstream de ETL e os converte em comunicações proativas de customer success. O fluxo geral é estruturado em quatro estágios sequenciais:
+
+\begin{enumerate}
+    \item \textbf{Detecção (ETL upstream):} Jobs PySpark executados em AWS Glue calculam deterministicamente quais empresas têm oportunidades de customer success ativas, produzindo eventos estruturados em arquivos Parquet depositados em S3.
+    \item \textbf{Ingestão:} O serviço de agentes recebe um callback HTTP da orquestração ETL, lê os arquivos Parquet do S3 e persiste os eventos no banco de dados PostgreSQL local.
+    \item \textbf{Orquestração:} Para cada empresa com eventos recém-ingeridos, um componente LLM decide \textit{se}, \textit{quando} e \textit{por qual canal} comunicar, com suporte de verificações determinísticas pré e pós-decisão.
+    \item \textbf{Comunicação:} Nas janelas de tempo agendadas, o comunicador aplica um conjunto de guard rails determinísticos, gera a mensagem via LLM e executa o envio pelo canal determinado.
+\end{enumerate}
+
+O fluxo de controle entre esses estágios é representado abaixo:
+
+\begin{figure}[ht]
+\centering
+\begin{verbatim}
+EventBridge -> Step Functions -> Glue Jobs -> S3 Parquet
+     |
+     +-> POST /pipeline/completed
+           +-> Ingestao (S3 -> PostgreSQL)
+                +-> csm.dispatch_orchestrator  [fan-out]
+                     +-> csm.process_company_batch  [N em paralelo]
+                          +-> csm.execute_communication  [delayed ETA]
+\end{verbatim}
+\caption{Fluxo de controle do Agente CSM, do trigger ETL ao envio da comunicação.}
+\label{fig:fluxo}
+\end{figure}
+
+Todo o processamento assíncrono do serviço de agentes é baseado em filas de tarefas (\textit{task queues}) via Taskiq com broker Valkey. Cada estágio — ingestão, orquestração por empresa, comunicação — é uma task independente, o que garante isolamento de falhas entre empresas e permite reprocessamento seletivo sem reexecução do pipeline completo.
+
+A separação entre ETL upstream e serviço de agentes não é apenas operacional: é a materialização do Critério D3 do framework (Seção~\ref{subsec:criterios-determiniscos}). O ETL opera sobre toda a base de dados transacional da Zoppy — millions de registros de pedidos, clientes, fluxos de automação e configurações de campanha — em um ambiente distribuído com recursos computacionais adequados para esse volume. O serviço de agentes nunca acessa esses dados brutos. O contrato entre as duas camadas é o schema do Parquet Gold: um conjunto de colunas bem definidas que representam o estado analítico calculado de cada empresa, não os dados que permitiriam calcular esse estado.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 4.2
+% ------------------------------------------------------------------
+\section{Pipeline de Dados: Detecção Determinística de Oportunidades}
+\label{sec:etl}
+
+A camada de detecção de oportunidades é implementada como dois Glue Jobs PySpark em cadeia, orquestrados por AWS Step Functions. O primeiro job executa transformações Bronze → Prata: normalização de schemas, deduplicação de registros, tipagem e remoção de dados inconsistentes. O segundo job executa as transformações Prata → Ouro: junções entre entidades, cálculo de métricas agregadas e aplicação das regras de elegibilidade de cada tipo de oportunidade.
+
+\subsection{Tipos de Oportunidade Implementados}
+\label{subsec:tipos-oportunidade}
+
+O MVP do sistema implementa dois tipos de oportunidade, cada um correspondendo a uma regra de negócio codificada deterministicamente no job Ouro:
+
+\textbf{Oportunidade de Carrinho Abandonado:} Identifica empresas que possuem integração com funcionalidade de carrinho abandonado configurada na plataforma Zoppy, mas que não têm nenhum fluxo de automação ativo para tratar esses eventos. A condição de elegibilidade é binária e verificável diretamente nos dados: a integração existe (verificável na tabela de configurações da empresa) e o fluxo correspondente está ausente ou inativo (verificável na tabela de fluxos). O job calcula adicionalmente métricas de contexto — volume de eventos de carrinho no período de referência e estimativa de receita recuperável — que são incluídas no evento Gold como variáveis de estado para o orquestrador LLM.
+
+\textbf{Oportunidade de Aniversário:} Identifica empresas cuja base de clientes tem proporção relevante de registros com data de aniversário disponível, mas que não têm fluxo de automação ativo para comunicações de aniversário. Além da condição binária de elegibilidade (dados disponíveis + fluxo ausente), o job calcula o volume projetado de ativações esperadas no mês seguinte ao período de referência, dado o perfil de distribuição de aniversários na base da empresa.
+
+Em ambos os casos, a regra de elegibilidade é aplicada uniformemente a todas as empresas da base da Zoppy. O resultado — um conjunto de eventos Gold representando as empresas que, naquele mês de referência, satisfazem as condições de cada tipo de oportunidade — é depositado em S3 no formato Parquet e constitui o único input do serviço de agentes.
+
+\subsection{O Parquet Gold como Contrato de Interface}
+\label{subsec:contrato}
+
+A decisão de usar o Parquet Gold como único ponto de interface entre ETL e serviço de agentes tem implicações arquiteturais relevantes. Do ponto de vista do serviço de agentes, os dados chegam já interpretados: os campos \texttt{opportunity\_type}, \texttt{opportunity\_value} e \texttt{expected\_revenue} descrevem \textit{o que} foi identificado e \textit{quanto} vale, não como foi calculado. O serviço de agentes não precisa — e não pode — reconstruir o raciocínio que levou àquele evento. Isso é uma consequência direta do Princípio de Encapsulamento descrito na Seção~\ref{subsec:encapsulamento}: o LLM recebe o estado analítico da empresa, não os dados brutos que permitiriam derivá-lo.
+
+Ao término do job Ouro, o Step Functions faz um callback HTTP \texttt{POST /pipeline/completed} ao serviço de agentes com referência ao mês processado e localização dos arquivos no S3. Esse callback dispara a ingestão.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 4.3
+% ------------------------------------------------------------------
+\section{Serviço de Agentes}
+\label{sec:servico-agentes}
+
+O serviço de agentes é uma aplicação FastAPI com processamento assíncrono baseado em Taskiq. A API expõe endpoints para recebimento do callback ETL, configuração de preferências de comunicação e gestão de opt-outs por empresa. O processamento de negócio — orquestração e comunicação — ocorre inteiramente em workers Taskiq, desacoplado do ciclo de requisição HTTP.
+
+\subsection{Ingestão: Parquet Gold → PostgreSQL}
+\label{subsec:ingestao}
+
+O endpoint \texttt{POST /pipeline/completed} recebe o callback da Step Functions, lê os arquivos Parquet do S3 via PyArrow e persiste os eventos na tabela \texttt{revenue\_engine\_events} do PostgreSQL local. Essa tabela é um espelho imutável do Parquet Gold: uma vez ingerido, um evento não é alterado pelo serviço de agentes. A imutabilidade é garantida por design — não existe endpoint de atualização nem lógica que modifique eventos após ingestão.
+
+Após a ingestão, o endpoint publica a task \texttt{csm.dispatch\_orchestrator}, que inicia o processo de orquestração de forma assíncrona. A separação entre ingestão e orquestração em tasks independentes garante que o callback HTTP seja respondido imediatamente à Step Functions, sem bloquear enquanto a orquestração — que pode levar vários minutos para processar centenas de empresas — é executada em paralelo pelos workers.
+
+\subsection{Orquestrador}
+\label{subsec:orquestrador}
+
+O orquestrador é o componente central do sistema. Seu papel é decidir, para cada empresa com eventos ingeridos, se a oportunidade deve ser comunicada, quando e por qual canal. O processo é executado por duas tasks aninhadas: \texttt{csm.dispatch\_orchestrator} e \texttt{csm.process\_company\_batch}.
+
+\subsubsection{Fan-out por Empresa}
+
+A task \texttt{csm.dispatch\_orchestrator} lê todos os eventos do mês de referência que ainda não possuem uma decisão de orquestrador registrada, agrupa-os por empresa e publica uma task \texttt{csm.process\_company\_batch} por empresa. Esse design de fan-out tem duas consequências importantes: o processamento de diferentes empresas ocorre em paralelo (limitado pela capacidade dos workers), e a falha no processamento de uma empresa não afeta as demais.
+
+\subsubsection{Verificações Pré-LLM: Deduplicação e Opt-out}
+
+Antes de qualquer chamada ao LLM, a task \texttt{csm.process\_company\_batch} executa duas verificações determinísticas:
+
+\textbf{Verificação de opt-out:} Consulta as tabelas \texttt{company\_communication\_preferences} e \texttt{company\_revenue\_engine\_event\_opt\_outs} no PostgreSQL local. Se a empresa optou por não receber comunicações (em qualquer nível de granularidade — global, por categoria ou por tipo específico de oportunidade), todos os eventos são descartados antes de chegar ao LLM. Essa verificação é determinística e não envolve nenhum julgamento contextual.
+
+\textbf{Deduplicação:} Para cada evento, verifica se já existe uma decisão de orquestrador com status \texttt{communicate} e agendamento ativo para o mesmo par \texttt{engine\_subtype} / \texttt{opportunity\_type} no mês de referência. Se sim, o evento é descartado. Essa deduplicação pré-LLM evita que o modelo seja consultado para decidir sobre oportunidades que já estão sendo tratadas — uma verificação que, por ser puramente baseada em estado persistido, não requer nenhuma capacidade de raciocínio contextual e seria desperdiçada no modelo.
+
+\subsubsection{Construção de Contexto Enriquecido}
+
+Para os eventos que passam pelas verificações pré-LLM, o componente \texttt{context\_builder} monta o payload que será enviado ao modelo. O contexto inclui: os eventos elegíveis com seus metadados (tipo, subtipo, valor estimado de oportunidade, receita esperada), as janelas de comunicação já ocupadas no mês corrente para essa empresa, o histórico de último envio por subtipo de oportunidade, e os parâmetros de throttle configurados (teto de comunicações por mês, janela mínima e máxima em dias). O contexto não inclui dados brutos de transações, schema do banco, nem qualquer informação que não seja necessária para a decisão de orquestração.
+
+Esse conjunto de informações corresponde ao Princípio de Contexto de Domínio Mínimo Suficiente (Seção~\ref{subsec:contexto-dominio}): o modelo recebe exatamente o que precisa para raciocinar sobre \textit{se} e \textit{quando} comunicar, sem ser sobrecarregado com dados de background.
+
+\subsubsection{Decisão via LLM com Structured Output}
+
+A chamada ao LLM é feita via OpenAI SDK com \textit{structured output}: o modelo é instruído a produzir uma resposta em formato JSON com schema pré-definido. Para cada oportunidade elegível, a resposta inclui: decisão binária (\textit{communicate} ou \textit{skip}), janela preferida de início e duração em dias, canal preferido (Zoppy API ou WhatsApp), e justificativa textual da decisão.
+
+O uso de structured output tem duas motivações. A primeira é operacional: a resposta do modelo pode ser deserializada diretamente para o schema de persistência sem pós-processamento de texto. A segunda é de auditabilidade: toda decisão LLM é persistida na tabela \texttt{orchestrator\_decisions} com seu contexto de entrada antes de qualquer execução, o que permite inspecionar e questionar cada decisão de forma independente da comunicação que dela resultou. Isso materializa o Princípio de Separação entre Decisão e Execução (Seção~\ref{subsec:decisao-execucao}).
+
+\subsubsection{Gap-Fitting Safety Net Pós-LLM}
+
+Após a decisão do LLM, um componente determinístico — denominado \textit{gap-fitting safety net} — valida e ajusta as janelas de tempo propostas. O algoritmo opera em ordem decrescente de \texttt{priority\_score} (calculado pelo sistema a partir das métricas de valor de oportunidade, de forma linear relativa ao conjunto de eventos da empresa), garantindo que oportunidades mais relevantes tenham prioridade na alocação de janelas:
+
+Para cada decisão de \textit{communicate}, o algoritmo encontra o primeiro gap livre no calendário do mês com duração mínima de \texttt{banner\_min\_window\_days} dias. Se o gap encontrado for diferente da janela proposta pelo LLM, o início é reposicionado para o início do gap. A duração é fixada em $\min(\text{duração\_LLM},\, \text{tamanho\_gap},\, \text{banner\_max\_window\_days})$. Se nenhum gap disponível acomodar a duração mínima, a decisão é descartada com \texttt{skip\_reason = `no\_room\_in\_month'}.
+
+Essa composição — LLM decide a preferência, algoritmo determinístico garante a viabilidade — é a materialização prática do Critério L3 e do Critério D1 atuando em conjunto (Seção~\ref{sec:framework}). O modelo é genuinamente útil para balancear critérios de timing sem lógica explícita de pontuação; mas a garantia de que a janela caberá no calendário do mês não pode ser delegada ao modelo sem risco de outputs inválidos.
+
+\subsubsection{Persistência e Agendamento}
+
+As decisões validadas são persistidas em \texttt{orchestrator\_decisions} com o campo \texttt{scheduled\_expires\_at}, que define o momento em que a janela de comunicação expira. Em seguida, para cada decisão \textit{communicate}, a task \texttt{csm.execute\_communication} é agendada via \texttt{schedule\_by\_time()} — que usa o \texttt{ListRedisScheduleSource} do Taskiq para enfileirar a task com ETA correspondente ao início da janela.
+
+\subsection{Comunicador}
+\label{subsec:comunicador}
+
+A task \texttt{csm.execute\_communication} é responsável por executar uma comunicação previamente agendada. Seu design é centrado em guard rails determinísticos que precedem qualquer chamada ao LLM, seguindo estritamente o Critério D4 (Seção~\ref{subsec:criterios-determiniscos}).
+
+\subsubsection{Guard Rails Ordenados por Custo}
+
+Os guard rails são aplicados em ordem crescente de custo computacional, com falha rápida (\textit{fail-fast}):
+
+\textbf{(1) Verificação de expiração:} A primeira verificação compara \texttt{now} com \texttt{scheduled\_expires\_at} em memória. Se a janela de comunicação já expirou — o que pode ocorrer se a task ficou enfileirada por tempo excessivo, por exemplo durante uma falha de worker — a execução é abortada imediatamente com \texttt{skip\_reason = `expired'}. Essa verificação não requer nenhuma consulta externa.
+
+\textbf{(2) Status do fluxo de automação:} Consulta a read replica MySQL da Zoppy para verificar se o fluxo de automação associado à oportunidade ainda está inativo. Se o fluxo foi ativado entre a decisão do orquestrador e o momento de execução da comunicação — o que é exatamente o desfecho desejável, pois significa que a loja agiu por conta própria —, a comunicação é descartada com \texttt{skip\_reason = `flow\_already\_active'}.
+
+\textbf{(3) Status da empresa:} Consulta a mesma read replica MySQL para verificar se a empresa ainda está ativa na plataforma. Empresas que cancelaram ou foram suspensas após a decisão do orquestrador não devem receber comunicações.
+
+\textbf{(4) Re-check de opt-out:} Consulta o PostgreSQL local para verificar se a empresa atualizou suas preferências de comunicação após a decisão do orquestrador.
+
+A ordenação por custo é deliberada: a verificação de expiração é gratuita (memória); as verificações MySQL custam uma query de leitura à read replica; o re-check de opt-out custa uma query ao PostgreSQL local. Ao colocar a verificação mais barata primeiro, o sistema minimiza o custo total das comunicações descartadas — que em produção correspondem a uma fração significativa das execuções, dado que as empresas continuam operando e mudando de estado entre orquestração e comunicação.
+
+A escolha de usar a read replica MySQL — e não o PostgreSQL do microserviço — para as verificações de status de fluxo e empresa é intencional: o estado de produção da Zoppy vive no banco transacional principal (MySQL), e consultar a read replica garante a informação mais atual possível sem impactar o banco primário. Essa separação também evidencia que o serviço de agentes não possui estado de negócio próprio: ele é consumidor de dados calculados pelo ETL e consultor do estado de produção, não uma fonte de verdade independente.
+
+\subsubsection{Geração de Mensagem via LLM}
+
+Após todos os guard rails serem satisfeitos, a mensagem de comunicação é gerada via LLM. O contexto enviado ao modelo inclui: o evento de oportunidade com suas métricas de contexto, o canal de envio determinado pelo orquestrador, e o histórico de comunicações anteriores dessa empresa (últimas mensagens enviadas, por subtipo). O modelo produz uma mensagem em linguagem natural, personalizada para o contexto da conta e adequada ao canal.
+
+É importante notar que, neste ponto do fluxo, o LLM não toma nenhuma decisão sobre \textit{se} comunicar ou \textit{quando}: essas decisões já foram tomadas e persistidas pelo orquestrador. O único papel do LLM na fase de comunicação é a geração de texto — Critério L2 (Seção~\ref{subsec:criterios-llm}). Qualquer resultado do LLM que não seja uma string de mensagem válida (ex.: resposta vazia, erro de API) resulta em falha da task e reprocessamento, sem impacto no mundo externo.
+
+\subsubsection{Envio e Audit Log}
+
+O envio é executado por um componente implementado com Strategy Pattern: \texttt{ZoppyAPIChannel} e \texttt{WhatsAppChannel} compartilham a mesma interface \texttt{AbstractChannel}, e a seleção do canal concreto ocorre em tempo de execução com base no campo \texttt{scheduled\_channel} da decisão do orquestrador.
+
+O resultado do envio — sucesso ou falha, com payload de resposta da API — é persistido na tabela \texttt{communications}, que funciona como audit log imutável de toda execução do comunicador. Essa tabela registra não apenas as comunicações enviadas com sucesso, mas também as descartadas por guard rail (com o \texttt{skip\_reason} correspondente), permitindo análise post-hoc do comportamento do sistema.
+
+\subsection{Recovery: Safety Net no Startup}
+\label{subsec:recovery}
+
+A task \texttt{csm.recover\_pending}, executada automaticamente no startup do serviço, cobre dois cenários de falha que não seriam recuperados pelo mecanismo de retry das tasks individuais:
+
+O primeiro cenário são eventos que foram ingeridos mas para os quais nenhuma decisão de orquestrador foi registrada — o que ocorre quando o serviço é reiniciado antes de \texttt{dispatch\_orchestrator} concluir. Esses eventos são re-despachados por mês de referência.
+
+O segundo cenário são decisões \textit{communicate} que foram persistidas no banco mas cujo agendamento via \texttt{schedule\_by\_time()} não foi executado — o que ocorre quando o serviço falha entre a persistência da decisão e o agendamento da task. Para decisões com \texttt{scheduled\_for} no passado, a comunicação é despachada imediatamente. Para as com \texttt{scheduled\_for} no futuro, o agendamento é re-executado.
+
+A idempotência da task \texttt{csm.execute\_communication} — que verifica no início da execução se já existe um registro de comunicação para aquela decisão — previne duplicatas mesmo que a recovery re-agende uma task que o scheduler já entregou de forma tardia.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 4.4
+% ------------------------------------------------------------------
+\section{Decisões de Design e Justificativas}
+\label{sec:decisoes-design}
+
+Esta seção sintetiza as principais decisões de design do sistema e as justificativas que as conectam ao framework do Capítulo~\ref{cap:metodologia}. O objetivo é tornar explícito o que na implementação reflete escolha informada — e distingui-lo do que é meramente conveniência de implementação.
+
+As decisões de design descritas nas seções anteriores podem ser sintetizadas em um padrão único: a fronteira entre camada determinística e camada LLM é traçada de modo que cada componente opere apenas sobre o tipo de tarefa em que é confiável, e que essa confiabilidade seja garantida por composição entre as camadas — não por confiança no LLM isoladamente. A fronteira ETL/LLM materializa os Critérios D2 e D3: regras de elegibilidade específicas e processamento em larga escala permanecem em PySpark, e o LLM recebe o estado analítico já calculado. A deduplicação pré-LLM e os guard rails do comunicador aplicam o Critério D1 e D4: verificações reproduzíveis e sensíveis a ações irreversíveis são implementadas deterministicamente, com ordenação por custo no caso dos guard rails para minimizar o desperdício de chamadas LLM em execuções que serão descartadas. O \textit{gap-fitting safety net} ilustra a zona de fronteira (Seção~\ref{subsec:fronteira}): o LLM raciocina sobre preferência de janela (Critério L3), mas a viabilidade física da decisão é garantida por algoritmo determinístico pós-LLM. A separação em dois pontos de chamada LLM — orquestrador (Critérios L1, L3) e comunicador (Critério L2) — permite que cada chamada receba contexto mínimo suficiente para sua função e seja auditada independentemente. Por fim, o uso de \textit{structured output} no orquestrador garante que toda decisão LLM seja persistida com seu contexto antes de qualquer execução, viabilizando a auditabilidade exigida em sistemas de automação corporativa.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 4.5
+% ------------------------------------------------------------------
+\section{Stack Tecnológica}
+\label{sec:stack}
+
+A Tabela~\ref{tab:stack} descreve os componentes tecnológicos do serviço de agentes. A seleção reflete as necessidades específicas de um serviço de processamento assíncrono com alta concorrência de IO — chamadas LLM, queries a múltiplos bancos, requisições HTTP a APIs externas — em ambiente de produção AWS.
+
+\begin{table}[ht]
+\centering
+\caption{Stack tecnológica do serviço de agentes CSM}
+\label{tab:stack}
+\begin{tabular}{p{4cm} p{5cm} p{4cm}}
+\hline
+\textbf{Função} & \textbf{Tecnologia} & \textbf{Justificativa} \\
+\hline
+Linguagem & Python 3.14 & Ecossistema de IA; asyncio nativo \\
+API & FastAPI & ASGI; integração nativa com Taskiq \\
+ORM & SQLAlchemy async + asyncpg & Suporte a async sem bloqueio de event loop \\
+Read replica MySQL & aiomysql & Consultas assíncronas ao banco de produção \\
+Fila de tarefas & Taskiq + RedisStreamBroker & Redis Streams; scheduler nativo; DI integrado \\
+Broker runtime & Valkey 7 & Fork open-source do Redis; compatível com Redis Streams \\
+LLM & OpenAI SDK (gpt-4.1-mini) & Structured outputs; custo/performance adequados \\
+LLM tracing & Langfuse & Versionamento de prompts; rastreamento de decisões \\
+Serialização & PyArrow & Leitura eficiente de Parquet Gold do S3 \\
+Validação & Pydantic v2 & Serialização/deserialização do structured output LLM \\
+\hline
+\end{tabular}
+\fonte{Elaborado pelo autor.}
+\end{table}
+
+% \bibliography{referencias}
+

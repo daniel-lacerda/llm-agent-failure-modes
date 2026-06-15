@@ -1,0 +1,172 @@
+% ============================================================
+%  CAPÍTULO 2 — REVISÃO DE LITERATURA
+%  TCC: Arquitetura Híbrida para Agentes Analíticos em CRM
+%  Daniel Lacerda Pereira — UFMG / Pós-Graduação em Ciência de Dados
+%  Orientadora: Prof. Michele A. Brandão
+% ============================================================
+
+\chapter{Revisão de Literatura}
+\label{cap:revisao}
+
+% ------------------------------------------------------------------
+%  SEÇÃO 2.1
+% ------------------------------------------------------------------
+\section{Agentes LLM para Análise de Dados: Estado da Arte}
+\label{sec:agentes-estado-arte}
+
+A integração de Grandes Modelos de Linguagem (\textit{Large Language Models}, LLMs) em fluxos de trabalho analíticos representa uma das transformações mais aceleradas no campo da ciência de dados dos últimos anos. De sistemas de consulta em linguagem natural até agentes autônomos capazes de orquestrar pipelines completos, o escopo de aplicação expandiu-se consideravelmente entre 2023 e 2026.
+
+\citet{wang2025llmagent} apresentam uma taxonomia abrangente da literatura de agentes LLM para análise de dados, organizando os sistemas segundo quatro modalidades de entrada: dados estruturados (abordagens NL2SQL, NL2GQL e \textit{ModelQA}), dados semiestruturados (compreensão de linguagens de marcação e tabelas), dados não estruturados (compreensão de gráficos e documentos) e dados heterogêneos (recuperação em \textit{data lakes}). Os autores identificam cinco metas de design recorrentes nos sistemas mais avançados: \textit{semantic-aware design}, pipelines autônomos, fluxos de trabalho com uso de ferramentas, suporte a tarefas de mundo aberto e interfaces em linguagem natural. A distinção entre as duas primeiras metas é particularmente relevante para este trabalho: enquanto o \textit{semantic-aware design} se preocupa com a interpretação correta do significado dos dados, a autonomia do pipeline trata da capacidade de encadear etapas de análise sem intervenção humana contínua — e a tensão entre esses dois objetivos é precisamente onde surgem as maiores dificuldades em contextos corporativos reais.
+
+Em uma revisão sistemática abrangente, \citet{rahman2026llmds} mapeiam quarenta e cinco sistemas de ciência de dados baseados em LLMs sobre as seis etapas do ciclo de vida analítico, de compreensão do negócio até implantação e monitoramento. Os resultados são reveladores: a grande maioria dos sistemas concentra-se nas etapas intermediárias — análise exploratória, visualização e modelagem —, enquanto as etapas de \textit{business understanding} e \textit{deployment} permanecem sistematicamente negligenciadas. Mais criticamente para este trabalho, os autores verificaram que mais de 90\% dos sistemas examinados carecem de mecanismos explícitos de confiança, segurança e governança. Em ambientes corporativos, onde as saídas do agente informam decisões de negócio com consequências reais, essa lacuna não é um detalhe técnico menor: é um impedimento estrutural à implantação confiável.
+
+\citet{huang2025survey} conduzem uma revisão específica sobre agentes estatísticos e de ciência de dados, com ênfase em capacidades de planejamento, raciocínio, reflexão e colaboração multi-agente. Os autores destacam que, embora os LLMs demonstrem capacidade de reduzir barreiras para usuários não especialistas, a eficácia em cenários que combinam tarefas de longo horizonte, ajustes dinâmicos de dados e expertise de domínio permanece limitada — especialmente quando os dados apresentam esquemas complexos ou regras de negócio não deriváveis de princípios gerais.
+
+Uma limitação metodológica transversal à maioria dos trabalhos é a avaliação em ambientes controlados com dados sintéticos ou públicos. O trabalho de \citet{yehudai2025eval}, apresentado na KDD~2025, é uma exceção: ao propor uma taxonomia bidimensional de avaliação de agentes (o quê avaliar $\times$ como avaliar), os autores explicitamente identificam desafios específicos de contextos empresariais que raramente aparecem na literatura — acesso a dados baseado em papéis, exigências de auditabilidade e conformidade, e padrões de interação de longo horizonte. Essa observação delimita uma lacuna direta que o presente trabalho endereça: a avaliação de agentes analíticos sobre dados reais de empresa, com critérios estabelecidos por especialistas do domínio.
+
+O sistema AutoMind, proposto por \citet{ou2025automind}, representa o trabalho mais próximo do presente em termos de motivação — a necessidade de fundamentar agentes em conhecimento especializado de domínio. AutoMind introduz uma base de conhecimento especializado (com 3.237 soluções de competições Kaggle e artigos de conferências top) combinada com uma busca em árvore adaptativa para exploração de soluções. Os resultados em benchmarks de ciência de dados automatizada são expressivos, com superação de 56\% a 61\% dos participantes humanos no MLE-Bench. No entanto, há uma distinção fundamental entre o domínio de AutoMind e o domínio deste trabalho: AutoMind é projetado para tarefas de \textit{machine learning} (otimização de modelos, engenharia de \textit{features}, seleção de algoritmos) em conjuntos de dados públicos e bem estruturados. O presente trabalho trata de análise exploratória de negócio e identificação de oportunidades em dados corporativos proprietários, com esquemas complexos e regras de negócio específicas não documentadas em literatura. Essa diferença de domínio tem implicações diretas sobre qual parte do processo analítico pode ser confiada ao LLM e qual requer codificação determinística explícita.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 2.2
+% ------------------------------------------------------------------
+\section{Benchmarks de Avaliação de Agentes Analíticos e Suas Limitações}
+\label{sec:benchmarks}
+
+A avaliação de agentes analíticos é um problema não trivial. Diferentemente de tarefas de programação ou recuperação de informação, onde métricas objetivas como execução correta de código ou acurácia de resposta são bem definidas, a qualidade de uma análise de negócio envolve julgamentos sobre relevância, acionabilidade e novidade que dependem do contexto de domínio. Os benchmarks existentes adotam soluções distintas para esse problema, cada uma com limitações que este trabalho busca superar.
+
+\citet{sahu2025insightbench} introduzem o InsightBench, o primeiro benchmark projetado especificamente para avaliar agentes em análise de dados de ponta a ponta, incluindo formulação de perguntas, extração de \textit{insights} e geração de resumos acionáveis. O benchmark é composto por 100 conjuntos de dados derivados da plataforma ServiceNow, cobrindo temas como gestão de incidentes, finanças e recursos humanos, e inclui \textit{insights} previamente plantados para servir como \textit{ground truth}. O AgentPoirot, agente proposto como baseline, supera abordagens de consulta única (como o Pandas Agent) ao cobrir quatro categorias analíticas: descritiva, diagnóstica, preditiva e prescritiva.
+
+A despeito do valor do InsightBench como referência, \citet{zhu2025insighteval} identificam limitações estruturais que comprometem sua utilidade para contextos corporativos reais. Em uma análise detalhada de erros do dataset, os autores documentam inconsistências de formato, objetivos analíticos vagos demais para orientar análise real, e \textit{insights} redundantes ou triviais. Mais fundamentalmente, o benchmark herda a limitação central de todo o campo: os dados são sintéticos, com padrões artificialmente injetados no dataset durante a construção. Como os autores reconhecem, isso impõe um teto de informação natural, pois muitos \textit{insights} significativos em dados reais de negócio dependem de conhecimento contextual externo que não está presente nas tabelas. O InsightEval proposto como melhoria adota um pipeline de curação mais rigoroso, com anotação combinada de especialistas humanos e modelos de linguagem, mas permanece fundamentado em dados sintéticos do ServiceNow.
+
+O DataSciBench, de \citet{zhang2025datasci}, adota uma abordagem diferente, focando em tarefas técnicas de ciência de dados que produzem código executável e resultados verificáveis. A força do benchmark está na objetividade da avaliação; sua fraqueza, do ponto de vista deste trabalho, está em que ele avalia habilidades de programação e manipulação de dados mais do que raciocínio analítico de negócio. Um agente que gera código Python correto para calcular uma métrica não é necessariamente um agente que identifica a métrica certa para o contexto de negócio em questão.
+
+O survey de avaliação de agentes de \citet{yehudai2025eval} organiza os benchmarks existentes ao longo de duas dimensões — objetivos de avaliação e processo de avaliação — e conclui que as iniciativas atuais raramente contemplam os requisitos específicos de contextos empresariais: acesso baseado em papéis, rastreabilidade para auditoria, e interações de longo prazo com dependências entre etapas. O trabalho aponta que a confiabilidade (\textit{reliability}) — entendida como consistência e previsibilidade dos resultados — é um requisito crítico para implantação em produção, mas poucos benchmarks a mensuram explicitamente.
+
+Tabela~\ref{tab:benchmarks} sumariza as características dos principais benchmarks, destacando a lacuna que este trabalho preenche.
+
+\begin{table}[ht]
+\centering
+\caption{Principais benchmarks para avaliação de agentes analíticos e limitações relevantes}
+\label{tab:benchmarks}
+\begin{tabular}{p{3cm} p{3cm} p{3.5cm} p{3.5cm}}
+\hline
+\textbf{Benchmark} & \textbf{Dados} & \textbf{Ponto Forte} & \textbf{Limitação Relevante} \\
+\hline
+InsightBench \citep{sahu2025insightbench} & Sintético (ServiceNow) & Avaliação ponta a ponta; 4 categorias analíticas & \textit{Insights} plantados artificialmente; sem conhecimento de domínio real \\
+InsightEval \citep{zhu2025insighteval} & Sintético (ServiceNow) & Curação mais rigorosa; avaliação com especialistas & Ainda sintético; domínio genérico \\
+DataSciBench \citep{zhang2025datasci} & Tarefas técnicas & Objetividade da avaliação; código verificável & Foca em código, não em raciocínio de negócio \\
+\textbf{Este trabalho} & \textbf{Real (Zoppy CRM)} & \textbf{\textit{Ground truth} por especialista de domínio; dados em escala real} & \textbf{Específico ao domínio; generalizabilidade limitada} \\
+\hline
+\end{tabular}
+\fonte{Elaborado pelo autor.}
+\end{table}
+
+A lacuna central identificada é a ausência de benchmarks que avaliem agentes analíticos sobre dados reais de empresa, com \textit{ground truth} estabelecido por especialistas do domínio de negócio. Os benchmarks existentes, ao operarem com dados sintéticos, estão por construção imunes ao principal desafio que este trabalho investiga: a dificuldade de um LLM inferir regras de negócio específicas, contra-intuitivas e não documentadas a partir de schemas complexos e desorganizados.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 2.3
+% ------------------------------------------------------------------
+\section{Falhas de Agentes em Dados Corporativos Complexos}
+\label{sec:falhas}
+
+A literatura sobre falhas de agentes LLM em contextos analíticos distingue, de forma crescentemente refinada, categorias de erro com causas e remediações distintas. Compreender essa taxonomia é fundamental para justificar a separação arquitetural proposta neste trabalho.
+
+\subsection{Alucinação Estrutural}
+
+A categoria mais estudada é a alucinação estrutural, manifestada principalmente em tarefas de NL2SQL: o agente referencia tabelas, colunas ou junções que não existem no schema da base de dados. Essa categoria de erro é bem compreendida e relativamente bem mitigada por técnicas de \textit{schema grounding} — fornecer ao modelo o DDL completo da base de dados e exemplos de consultas bem-formadas \citep{wang2025llmagent}. Sistemas modernos de NL2SQL atingem acurácias superiores a 86\% no benchmark Spider~1.0, que testa consultas de domínio genérico e schema relativamente simples \citep{rahman2026llmds}.
+
+Contudo, a evidência empírica mostra que essa acurácia cai drasticamente quando os dados refletem a complexidade de ambientes corporativos reais. No Spider~2.0, que testa consultas multi-relacionais sobre bancos de dados empresariais com schemas aninhados e heterogêneos, o GPT-4o atinge apenas aproximadamente 10\% de acurácia \citep{rahman2026llmds}. O ELT-Bench, que avalia fluxos completos de ingestão envolvendo configuração de conectores, transformação de formatos heterogêneos e geração de modelos SQL em plataformas como Snowflake, apresenta resultados igualmente modestos. O trabalho da AWS com Cisco em produção documenta o problema com clareza: bases de dados empresariais são otimizadas para armazenamento, não para recuperação, frequentemente contêm estruturas aninhadas e multi-dimensionais, e o LLM enfrenta dificuldade para compreender inter-relações entre entidades que não são evidentes no schema \citep{aws2025nl2sql}.
+
+\subsection{Alucinação de Raciocínio Analítico}
+
+Mais relevante para os objetivos deste trabalho é uma categoria de falha menos estudada, que podemos denominar \textit{alucinação de raciocínio analítico}: os fatos recuperados são corretos, o código gerado executa sem erros, mas a conclusão analítica é equivocada porque o agente aplicou lógica válida para o caso geral a um domínio que opera por regras particulares.
+
+\citet{rahman2026llmds}, no survey mais abrangente do campo (Jan/2026), documentam esse fenômeno sob o conceito de \textit{semantic grounding errors}: o domínio da análise é crítico porque os agentes precisam interpretar datasets dentro de um contexto, aplicar métodos apropriados e evitar saídas que sejam estatisticamente corretas mas analiticamente irrelevantes para o negócio em questão. Os autores apontam que agentes sem ancoragem de domínio tendem a explorar categorias genéricas de negócio que não têm suporte nos dados, em vez de focar nas métricas que analistas reais efetivamente utilizam. Essa observação corrobora empiricamente a intuição que motivou a arquitetura híbrida deste trabalho.
+
+O fenômeno foi quantificado empiricamente por \citet{zhang2025dash} no contexto de geração de dashboards analíticos: agentes \textit{sem} identificação de domínio produziram análises mais rasas, com melhoria de 31\% em profundidade analítica e 28\% em novidade quando o domínio foi corretamente especificado. É importante notar, contudo, que mesmo com grounding rico de domínio, há uma categoria de regras de negócio — aquelas genuinamente contra-intuitivas ou que emergem de particularidades históricas de um produto específico — que o contexto semântico não resolve. Para essas regras, a codificação determinística explícita é a única alternativa confiável.
+
+\subsection{Falhas de Confiabilidade e Não-Determinismo}
+
+Uma terceira dimensão de falha em contextos empresariais é o não-determinismo dos LLMs. Em pipelines de decisão, onde o mesmo input deve produzir outputs consistentes e auditáveis, a variabilidade estocástica dos modelos de linguagem é um problema estrutural \citep{yehudai2025eval}. \citet{kalai2025hallucinate} demonstram teoricamente que alucinações são em parte uma consequência inevitável do objetivo de treinamento por predição do próximo token: modelos aprendem que adivinhação confiante supera reconhecimento honesto de incerteza nas métricas de avaliação convencionais. Isso implica que a não-confiabilidade dos LLMs em tarefas que exigem precisão determinística não é um problema de qualidade de modelo que será resolvido com escala, mas sim uma limitação arquitetural que deve ser contornada por design do sistema.
+
+Essa limitação foi recentemente quantificada de forma experimental por \citet{gao2026nonstandard}. Os autores submeteram 150 instâncias autônomas de um agente analítico aos mesmos dados financeiros (NYSE TAQ, SPY 2015--2024) e à mesma pergunta de pesquisa, observando divergência substancial nas escolhas analíticas que os agentes fizeram — qual métrica usar, qual frequência amostral, qual especificação de modelo —, com modelos diferentes exibindo \textit{estilos empíricos} estáveis e idiossincráticos. A revisão por pares entre agentes apresentou efeito mínimo na dispersão dos resultados. O achado é particularmente relevante para o presente trabalho porque transforma o argumento teórico de \citet{kalai2025hallucinate} em evidência empírica direta: dadas as mesmas entradas, instâncias do mesmo modelo divergem sistematicamente em decisões analíticas. Em pipelines de automação corporativa, isso significa que uma única invocação LLM não pode ser tratada como verificação confiável de regras de negócio, pois sua repetição produziria resultado distinto — propriedade incompatível com auditabilidade e reprodutibilidade exigidas em produção.
+
+Coletivamente, essas evidências estabelecem a base empírica e teórica para a hipótese central deste trabalho: em pipelines analíticos corporativos, o LLM deve ser responsável pelas tarefas nas quais se destaca — raciocínio contextual, priorização, geração de linguagem natural — e não pelas tarefas que requerem precisão determinística, conformidade a regras de negócio específicas ou manipulação de grandes volumes de dados estruturados.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 2.4
+% ------------------------------------------------------------------
+\section{Mecanismos de Grounding Semântico e Seus Limites}
+\label{sec:grounding}
+
+O termo \textit{grounding} semântico refere-se ao conjunto de técnicas que busca ancorar os outputs de um LLM em conhecimento de domínio verificável, reduzindo a probabilidade de respostas factualmente incorretas ou analiticamente impertinentes. A literatura documenta múltiplos mecanismos, cada um com escopo e limitações distintas.
+
+\subsection{Schema Grounding e Camada Semântica}
+
+A forma mais direta de grounding é o fornecimento do schema da base de dados ao modelo, incluindo definições de tabelas, colunas, tipos e relações. Pesquisas recentes em NL2SQL expandiram essa ideia para o conceito de \textit{domain knowledge incorporation}: além do DDL, o agente recebe descrições de negócio sobre o significado de cada entidade, regras de cálculo de métricas e exemplos de consultas típicas \citep{xie2025siriusbi}.
+
+O sistema SiriusBI exemplifica essa abordagem em contexto de BI empresarial, integrando conhecimento de domínio em seis dimensões: tabela, coluna, valor, termo, função definida pelo usuário e regras de negócio. Os resultados em benchmarks de NL2SQL industrial mostram melhorias expressivas em relação a abordagens sem grounding. No entanto, mesmo esse nível de enriquecimento de schema não resolve o problema de regras de negócio cuja lógica é contra-intuitiva ou historicamente acumulada: o modelo pode saber o nome e o tipo de uma coluna sem entender por que um valor particular é calculado de determinada forma em um segmento específico.
+
+\subsection{Knowledge Graphs e Representação Ontológica}
+
+Uma abordagem mais estruturada de grounding utiliza grafos de conhecimento (\textit{Knowledge Graphs}, KGs) para representar relacionamentos entre entidades de domínio de forma navegável pelo modelo. \citet{pan2023unifying} oferecem um mapa abrangente das técnicas de integração entre LLMs e KGs, distinguindo três paradigmas: LLM como consumidor de KG (o grafo fornece fatos verificados ao modelo), LLM como construtor de KG (o modelo expande o grafo a partir de texto), e sistemas híbridos nos quais ambos se retroalimentam.
+
+O GraphRAG (\textit{Graph Retrieval-Augmented Generation}), proposto por \citet{edge2024graphrag}, demonstra que abordagens baseadas em grafo superam RAG convencional em tarefas que exigem raciocínio global sobre conjuntos de documentos, ao indexar comunidades de entidades relacionadas em vez de fragmentos textuais isolados. Para o domínio de análise de dados corporativos, a vantagem dos KGs está em capturar relacionamentos causais entre métricas que não seriam evidentes a partir de schema relacional. O trabalho de \citet{pan2025ontology} demonstrou que KGs construídos a partir de bancos de dados relacionais — em vez de texto livre — são competitivos em performance com KGs derivados de texto, com custo de construção substancialmente menor.
+
+Apesar desse potencial, KGs apresentam limitações práticas relevantes para o contexto deste trabalho. A construção e manutenção de um grafo de conhecimento para um produto de CRM em produção, com schemas em evolução contínua e regras de negócio frequentemente informais ou não documentadas, representa um esforço de engenharia desproporcional ao problema que se busca resolver — especialmente quando as oportunidades que o sistema identifica são bem definidas e não requerem raciocínio de múltiplos saltos sobre o grafo. Para este trabalho, o grounding por contexto de domínio estruturado em JSON (descrevendo o negócio, as entidades e o significado das métricas calculadas) é suficiente para que o LLM desempenhe bem as tarefas que lhe são atribuídas, sem a complexidade operacional de uma camada Neo4j em produção.
+
+\subsection{Retrieval-Augmented Generation}
+
+A técnica de RAG (\textit{Retrieval-Augmented Generation}), que complementa o prompt do LLM com trechos de documentos recuperados dinamicamente por similaridade semântica, representa outro mecanismo de grounding amplamente adotado. \citet{farquhar2024semantic} introduzem a entropia semântica como método para detectar alucinações geradas por LLMs em contextos de RAG: amostras de múltiplas gerações e agrupamentos de significados semanticamente equivalentes revelam se o modelo possui informação confiável ou está alucinando. O método demonstrou redução significativa de erros factuais sem comprometer a utilidade das respostas.
+
+Para pipelines analíticos corporativos, o RAG é útil quando o conhecimento de domínio é documental (manuais, políticas, histórico de decisões) e pode ser consultado por similaridade. Quando o conhecimento de domínio é procedimental — por exemplo, o algoritmo exato que define se uma loja qualifica para uma oportunidade de ativação de fluxo — a recuperação por similaridade semântica não é o mecanismo adequado: a regra precisa ser executada, não recuperada.
+
+\subsection{Limites do Grounding Semântico}
+
+A literatura converge para uma conclusão relevante para este trabalho: o grounding semântico, em qualquer de suas formas, resolve erros de ancoragem factual e melhora a pertinência analítica, mas não substitui a execução determinística de regras de negócio específicas. A distinção entre o que é resolvível por grounding e o que requer codificação explícita é precisamente o critério central do framework arquitetural proposto neste trabalho.
+
+Tabela~\ref{tab:grounding} sumariza os mecanismos de grounding, o que cada um resolve e o que permanece fora de seu alcance.
+
+\begin{table}[ht]
+\centering
+\caption{Mecanismos de grounding semântico: escopo e limitações}
+\label{tab:grounding}
+\begin{tabular}{p{3cm} p{4cm} p{5cm}}
+\hline
+\textbf{Mecanismo} & \textbf{O que resolve} & \textbf{O que não resolve} \\
+\hline
+Schema + metadados ricos & Erros estruturais (coluna/tabela incorreta); orientação sobre entidades & Lógica de negócio contra-intuitiva; regras não deriváveis do schema \\
+Camada semântica / Semantic Layer & Como calcular métricas padrão do domínio & Por que métricas se comportam de determinada forma em contexto específico \\
+Knowledge Graph com ontologia & Raciocínio sobre relacionamentos causais entre entidades & Regras de negócio genuinamente idiossincráticas \\
+RAG & Recuperação de conhecimento documental; contexto histórico & Execução procedural de critérios de elegibilidade \\
+Prompt com contexto de domínio & Orientação superficial de domínio & Verificação exata de condições sobre grandes volumes de dados \\
+\hline
+\end{tabular}
+\fonte{Elaborado pelo autor.}
+\end{table}
+
+% ------------------------------------------------------------------
+%  SEÇÃO 2.5
+% ------------------------------------------------------------------
+\section{Arquiteturas Híbridas: Separação entre Componentes Determinísticos e LLMs}
+\label{sec:arquiteturas-hibridas}
+
+A separação explícita entre componentes determinísticos e componentes baseados em LLMs em sistemas analíticos emerge como padrão arquitetural recorrente na literatura recente, motivado tanto pelas limitações documentadas nas seções anteriores quanto por requisitos práticos de confiabilidade e auditabilidade em produção.
+
+\citet{rodrigues2026hybrid} propõem e implantam uma arquitetura híbrida para suporte à decisão em processos industriais de lote, estruturada em três camadas: coleta e enriquecimento determinístico de dados de sensores de alta frequência, supervisão baseada em regras e alarmes, e um agente LLM que responde consultas dos operadores em linguagem natural sobre os dados já enriquecidos. A avaliação em ambiente industrial real (planta de bebidas, seis meses de operação) demonstra que a combinação é viável em contexto de segurança crítica, e os autores argumentam que a separação de responsabilidades não é apenas uma escolha de design, mas uma necessidade: os outputs não-determinísticos do LLM precisam coexistir com \textit{interlocks} determinísticos e restrições de tempo real. Embora o domínio seja distinto do CRM, a lógica arquitetural é diretamente análoga à proposta deste trabalho: componentes determinísticos calculam as variáveis de estado do sistema; o LLM raciocina e comunica sobre esse estado.
+
+A mesma lógica aparece em trabalhos de engenharia de dados que exploram a integração entre fundation models e pipelines ETL. \citet{wang2025etl} documentam uma heurística que emergiu da prática em produção: o processamento pesado de dados — ordenação, agregação, filtragem em larga escala — deve permanecer em frameworks provados como Spark ou no motor de banco de dados. O papel do LLM deve ser restrito a planejamento (geração de código, configuração) e tomada de decisão aumentada sobre volumes de dados relativamente pequenos. Essa heurística, derivada de experiência prática, converge com a decisão de design que motivou este trabalho.
+
+\citet{declerck2025declarative} formalizam essa separação em um modelo de pipeline declarativo onde \textit{tools} (invocadas pelo LLM) e \textit{functions} (invocadas deterministicamente pelo pipeline) são distintos por tipo. As funções determinísticas têm acesso ao estado completo do pipeline e encapsulam integrações com sistemas externos, APIs e banco de dados; os tools são expostos ao LLM como interface para raciocínio. A separação provê controle preciso sobre o fluxo de execução enquanto mantém a flexibilidade do raciocínio do modelo para as etapas que exigem contextualização.
+
+No campo específico de agentes de análise de dados, o sistema DataLab \citep{xie2024datalab} propõe um framework de BI unificado com um módulo dedicado de \textit{domain knowledge incorporation}: o agente proxy planeja a execução através de uma máquina de estados finitos, delegando subtarefas a agentes especializados (SQL, visualização, análise estatística) e sintetizando resultados em resposta final. A inter-comunicação entre agentes permite que conhecimento produzido em etapas anteriores fundamente as etapas subsequentes, reduzindo os erros de grounding por acumulação de contexto. Contudo, o DataLab opera em contexto de BI interativo, onde um analista humano está presente para corrigir percursos; em contexto de automação autônoma — como o Agente CSM —, não há esse ciclo de feedback humano, o que torna a separação determinística ainda mais crítica.
+
+A literatura revisada nesta seção e nas anteriores converge para a constatação de que sistemas analíticos confiáveis em produção dependem de uma alocação criteriosa de responsabilidades entre componentes determinísticos e componentes LLM, mas não oferece um framework explícito que sistematize essa alocação para o domínio de identificação de oportunidades em CRM. Essa formalização — derivada da síntese da literatura aqui revisada e da experiência prática que motivou o sistema objeto deste estudo — é a contribuição metodológica do Capítulo~\ref{cap:metodologia}, onde os critérios de alocação são apresentados e operacionalizados para o design experimental.
+
+% ------------------------------------------------------------------
+%  Referências desta seção — apenas para referência do compilador
+%  A lista completa de referências está no arquivo bib
+% ------------------------------------------------------------------
+
+% \bibliography{referencias}
+

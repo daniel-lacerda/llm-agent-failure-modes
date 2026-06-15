@@ -1,0 +1,254 @@
+% ============================================================
+%  CAPÍTULO 3 — METODOLOGIA
+%  TCC: Arquitetura Híbrida para Agentes Analíticos em CRM
+%  Daniel Lacerda Pereira — UFMG / Pós-Graduação em Ciência de Dados
+%  Orientadora: Prof. Michele A. Brandão
+% ============================================================
+
+\chapter{Metodologia}
+\label{cap:metodologia}
+
+Este capítulo descreve os procedimentos metodológicos que estruturam a pesquisa em dois planos complementares. O primeiro plano é normativo: propõe um framework de decisão sobre como alocar responsabilidades entre componentes determinísticos e componentes LLM em pipelines analíticos corporativos, derivado sinteticamente da literatura revisada no Capítulo~\ref{cap:revisao} e da experiência prática que motivou o sistema objeto deste estudo. O segundo plano é empírico: descreve o design do experimento comparativo que submete esse framework à validação com dados reais e avaliação por especialistas de domínio. Os dois planos são distintos e complementares — o framework é a contribuição teórico-metodológica do trabalho; o experimento é o procedimento pelo qual essa contribuição é avaliada.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 3.1
+% ------------------------------------------------------------------
+\section{Framework de Decisão: Separação entre Camada Determinística e Camada LLM}
+\label{sec:framework}
+
+O problema de design central deste trabalho é a alocação de tarefas entre dois tipos de componentes com características radicalmente distintas: componentes determinísticos — que, dado o mesmo input, produzem sempre o mesmo output, auditável e reprodutível — e componentes baseados em LLMs — que produzem outputs probabilísticos, semanticamente ricos, mas não determinísticos. A hipótese que orienta o trabalho, derivada tanto da literatura (Seção~\ref{sec:arquiteturas-hibridas}) quanto de observação prática, é que a performance e a confiabilidade do pipeline como um todo dependem criticamente de essa alocação ser feita com critérios explícitos, e não por conveniência de implementação.
+
+O framework proposto organiza os critérios de alocação em dois conjuntos, correspondendo a cada camada.
+
+\subsection{Critérios para Alocação à Camada Determinística}
+\label{subsec:criterios-determiniscos}
+
+A revisão de literatura identificou quatro propriedades de tarefa que recorrentemente motivam sua alocação à camada determinística em sistemas híbridos bem-sucedidos \citep{rodrigues2026hybrid, declerck2025declarative, wang2025etl}. Este trabalho formaliza essas propriedades como critérios de alocação:
+
+\textbf{Critério D1 — Precisão Exata e Reprodutibilidade.} Tarefas cujo output deve ser idêntico para o mesmo input em qualquer execução devem ser implementadas deterministicamente. Em pipelines de decisão automatizada, a variabilidade estocástica dos LLMs não é um defeito aceitável — é uma falha sistêmica. Isso inclui o cálculo de métricas de elegibilidade (uma loja qualifica ou não qualifica para uma oportunidade), a verificação de condições de guard rail (a empresa está ativa? o cliente optou por não receber comunicações?) e a aplicação de qualquer regra cujo resultado correto seja verificável por inspeção direta dos dados.
+
+\textbf{Critério D2 — Regras de Negócio Contra-Intuitivas ou Não Documentadas.} Uma das conclusões mais consistentes da literatura é que agentes LLM tendem a aplicar lógica válida para o caso geral quando confrontados com regras que emergem de particularidades históricas, decisões de produto ou acúmulos não documentados de prática de negócio \citep{rahman2026llmds, aws2025nl2sql}. Regras que um especialista do domínio reconhece imediatamente como corretas, mas que não são deriváveis de princípios gerais de negócio, devem ser codificadas deterministicamente. A evidência empírica mais direta para este critério vem do CRMArena \citep{huang2024crmarena}: mesmo com acesso ao schema completo do CRM e ferramentas de consulta, os LLMs de estado da arte acertam menos de 58\% das tarefas de CRM com prompting ReAct e menos de 65\% mesmo com ferramentas de chamada de função manualmente projetadas — resultado que os autores atribuem explicitamente à dificuldade dos modelos em aderir a políticas de domínio específicas não deriváveis de conhecimento geral.
+
+\textbf{Critério D3 — Processamento de Grandes Volumes de Dados Estruturados.} O contexto de janela dos LLMs modernos, ainda que crescente, permanece impróprio para o processamento de tabelas com milhões de registros, operações de agregação em múltiplas partições ou junções complexas entre schemas aninhados. O trabalho de \citet{wang2025etl}, derivado de experiência em produção, documenta isso como heurística consolidada: ordenação, filtragem e agregação em larga escala devem permanecer em frameworks como Spark ou no motor de banco de dados. O LLM deve operar sobre resultados já calculados, não sobre dados brutos.
+
+\textbf{Critério D4 — Guard Rails Antes de Ações Irreversíveis.} Verificações que precedem ações com consequências reais e difíceis de reverter — envio de comunicações, alteração de estado em sistemas externos, registro de decisões de negócio — devem ser implementadas como componentes determinísticos. O non-determinismo de um LLM verificando opt-outs ou status de atividade de uma empresa é inaceitável antes de uma ação que afeta diretamente um cliente real. \citet{heo2026hybrid} formalizam esse princípio como \textit{trigger-based routing}: condições predefinidas e verificáveis deterministicamente determinam quando o sistema diverge do percurso LLM para o percurso de execução garantida.
+
+\subsection{Critérios para Alocação à Camada LLM}
+\label{subsec:criterios-llm}
+
+Em contraste, quatro propriedades de tarefa favorecem a alocação ao componente LLM:
+
+\textbf{Critério L1 — Raciocínio Contextual Sobre Resultados Já Calculados.} Quando as variáveis de estado do sistema já foram calculadas deterministicamente, o LLM pode exercer raciocínio contextual sem risco de inferência incorreta de dados brutos. Isso inclui priorização entre múltiplas oportunidades (qual comunicar primeiro, dado o contexto geral da conta?), avaliação de relevância relativa (essa oportunidade é oportuna dado o histórico recente da empresa?) e balanceamento de múltiplos critérios sem lógica de pontuação explicitamente programável. \citet{zhang2025dash} demonstram empiricamente que o domínio correto especificado ao LLM melhora em 31\% a profundidade analítica e em 28\% a novidade das análises geradas — mas essa melhoria pressupõe que o agente já recebe as métricas corretas, não que as calcula ele mesmo.
+
+\textbf{Critério L2 — Geração de Linguagem Natural.} A produção de comunicações, resumos e justificativas em linguagem natural é o caso de uso para o qual LLMs demonstram vantagem clara e robusta sobre alternativas determinísticas. Em contexto de comunicações de customer success, isso inclui a geração de mensagens personalizadas por contexto de conta, a adaptação de tom ao canal de envio e a incorporação de histórico recente de comunicações como contexto para a mensagem atual.
+
+\textbf{Critério L3 — Decisões que Requerem Balanceamento de Critérios Sem Lógica Explícita.} Há uma classe de decisões em sistemas de automação de negócio que não se presta bem à codificação determinística sem perda significativa de qualidade — não porque as regras não existam, mas porque sua formalização completa seria tão complexa e frágil quanto a alternativa LLM. A decisão sobre \textit{quando} comunicar (qual janela de datas em um mês), considerando múltiplos fatores simultâneos como histórico de janelas ocupadas, carga de comunicações do mês, proximidade de fim de mês e tipo de oportunidade, é um exemplo: há critérios orientadores, mas não um algoritmo que os integre de forma otimizada sem explosão de casos especiais.
+
+\textbf{Critério L4 — Interpretação de Contexto de Domínio Estruturado.} Uma vez que o contexto de domínio é fornecido ao LLM de forma estruturada e correta — descrevendo o negócio, as entidades relevantes e o significado das métricas já calculadas —, o modelo demonstra capacidade de interpretação semântica que supera abordagens de lookup determinístico. Isso é particularmente relevante para o componente de comunicação: o LLM pode relacionar o contexto da oportunidade com o histórico da empresa e gerar uma mensagem que soa contextualmente pertinente, algo que templates determinísticos não alcançam.
+
+\subsection{Zona de Fronteira e Critérios de Desempate}
+\label{subsec:fronteira}
+
+Existe uma zona de fronteira onde a alocação não é óbvia — tarefas que satisfazem parcialmente critérios de ambas as camadas. O framework propõe dois princípios de desempate para esses casos:
+
+\textbf{Princípio de Assimetria de Custo de Erro.} Quando a consequência de um erro da camada LLM é reversível ou de baixo impacto (ex.: uma priorização ligeiramente subótima), a flexibilidade do LLM justifica o risco. Quando a consequência é irreversível ou de alto impacto (ex.: envio de comunicação incorreta a um cliente, decisão de elegibilidade errada), o Critério D1 prevalece.
+
+\textbf{Princípio de Estabilidade de Regra.} Regras que mudam frequentemente (ex.: limiares de campanha, configurações de produto) são melhores candidatas à camada determinística, pois o LLM não tem garantia de refletir a versão mais recente da regra sem re-prompting explícito. Regras que são estáveis e verificáveis por humanos especialistas podem ser codificadas com confiança.
+
+A Tabela~\ref{tab:framework} apresenta a síntese do framework, mapeando tipos de tarefa a camadas com exemplos do domínio CRM.
+
+\begin{table}[ht]
+\centering
+\caption{Framework de alocação de tarefas: camada determinística vs.\ camada LLM}
+\label{tab:framework}
+\begin{tabular}{p{4cm} p{2.5cm} p{4.5cm}}
+\hline
+\textbf{Tipo de Tarefa} & \textbf{Camada} & \textbf{Exemplo no Domínio CRM} \\
+\hline
+Verificação de elegibilidade & Determinística & Loja com carrinho abandonado integrado MAS sem fluxo ativo \\
+Guard rail pré-comunicação & Determinística & Verificação de opt-out, status de atividade da empresa \\
+Cálculo de métricas & Determinística & \% da base com aniversário no mês, ticket médio \\
+Deduplicação de oportunidades & Determinística & Comunicação pendente do mesmo subtipo no mês \\
+Priorização entre oportunidades & LLM & Qual das oportunidades identificadas comunicar primeiro \\
+Agendamento contextual & LLM + safety net determinística & Decisão de janela temporal; safety net pós-LLM garante viabilidade \\
+Geração de mensagem & LLM & Texto personalizado por contexto de conta e canal \\
+\hline
+\end{tabular}
+\fonte{Elaborado pelo autor.}
+\end{table}
+
+Uma observação importante sobre a Tabela~\ref{tab:framework}: a linha de agendamento contextual exemplifica que as duas camadas não são mutuamente excludentes — o LLM decide a janela preferida, mas um componente determinístico de \textit{gap-fitting} pós-LLM garante que a decisão é fisicamente viável no calendário do mês. Essa composição reflete a lógica arquitetural central deste trabalho: o LLM raciocina sobre preferências, o componente determinístico garante restrições.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 3.2
+% ------------------------------------------------------------------
+\section{Estruturação do Contexto para Maximização de Performance do LLM}
+\label{sec:estruturacao-contexto}
+
+A separação de responsabilidades entre camadas determinística e LLM cria uma interface crítica: os outputs calculados deterministicamente pelo ETL precisam ser apresentados ao LLM de forma que maximizem a qualidade do raciocínio subsequente. Esta seção descreve os princípios que orientam essa estruturação de contexto — uma contribuição metodológica distinta do framework de alocação, voltada especificamente ao design da interface entre as camadas.
+
+\subsection{Princípio de Encapsulamento: O LLM Não Vê Dados Brutos}
+\label{subsec:encapsulamento}
+
+O princípio mais fundamental é que o LLM deve receber resultados calculados, nunca dados brutos. Isso implica que toda transformação necessária para derivar as variáveis de estado relevantes ocorre na camada ETL antes da chamada LLM. O benefício é duplo: elimina o risco de inferência incorreta de regras de negócio (Critério D2) e reduz drasticamente a quantidade de tokens necessários para descrever a situação de cada empresa, viabilizando o processamento de múltiplas oportunidades em paralelo.
+
+Na prática, isso significa que o contexto enviado ao LLM contém grandezas já interpretadas: não o log completo de transações de uma loja, mas o número de transações com carrinho abandonado no último mês e a presença ou ausência de fluxo ativo na plataforma. Não o conjunto completo de clientes da loja, mas a proporção da base com aniversário no mês e o volume esperado de ativações. O LLM recebe o \textit{estado analítico} da empresa, não os dados que permitiriam calcular esse estado.
+
+\subsection{Princípio de Contexto de Domínio Mínimo Suficiente}
+\label{subsec:contexto-dominio}
+
+O contexto de domínio fornecido ao LLM deve ser suficiente para que o modelo interprete corretamente as variáveis calculadas, sem ser tão extenso que dilua a atenção do modelo ou introduza ruído. A literatura aponta que a especificidade do domínio é determinante para a qualidade analítica do LLM \citep{zhang2025dash}, mas também que o excesso de contexto pode degradar a performance em tarefas de raciocínio estruturado \citep{rahman2026llmds}.
+
+O contexto de domínio mínimo suficiente para o problema em questão inclui quatro elementos: (i) descrição do produto e do modelo de negócio da plataforma CRM — o que é um fluxo de automação, o que é um evento de customer success, como as lojas interagem com a plataforma; (ii) descrição semântica de cada tipo de oportunidade — o que significa ter carrinho abandonado sem fluxo ativo, por que isso representa uma oportunidade de receita, quais são as expectativas de resultado ao ativar o fluxo; (iii) histórico de comunicações recentes da empresa — quais oportunidades já foram comunicadas, em quais canais, quando; e (iv) restrições operacionais do mês — quantas janelas já estão ocupadas, qual é o teto de comunicações por empresa.
+
+Elementos que não fazem parte do contexto mínimo suficiente: o schema completo do banco de dados, as consultas SQL usadas para calcular as métricas, os dados de outras empresas, qualquer informação que o LLM não utilizaria ou não conseguiria interpretar corretamente sem conhecimento tácito de implementação.
+
+\subsection{Princípio de Separação entre Decisão e Execução}
+\label{subsec:decisao-execucao}
+
+O terceiro princípio é que a chamada LLM deve ser circunscrita a uma decisão bem definida, com inputs e outputs estruturados explicitamente — não a um fluxo aberto de raciocínio com efeitos colaterais. Isso é implementado por meio de \textit{structured outputs}: o LLM recebe um schema de resposta esperada (ex.: para cada oportunidade: decisão binária de comunicar, janela de datas preferida, canal preferido, prioridade relativa) e é instruído a produzir uma resposta conforme esse schema. A execução da decisão — agendamento da task, persistência no banco, envio da comunicação — ocorre fora da chamada LLM, em componentes determinísticos que validam e executam o que o LLM decidiu.
+
+Essa separação tem implicações diretas para a auditabilidade do sistema: toda decisão LLM é persistida com seu contexto de entrada, podendo ser inspecionada e contestada independentemente da execução que a seguiu. \citet{declerck2025declarative} formalizam essa distinção como a diferença entre \textit{tools} (interface do LLM para raciocínio) e \textit{functions} (invocações determinísticas com acesso ao estado completo do pipeline) — o presente trabalho adota essa lógica sem a camada de framework declarativo, implementando a separação por design de arquitetura.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 3.3
+% ------------------------------------------------------------------
+\section{Design do Experimento Comparativo}
+\label{sec:experimento}
+
+O framework proposto nas seções anteriores é uma contribuição metodológica derivada da literatura e da experiência prática. Para que tenha validade empírica, é necessário submetê-lo a um experimento que compare diretamente a arquitetura híbrida proposta com uma alternativa plausível — um agente LLM com contexto rico de domínio, operando sem a camada ETL intermediária. Esta seção descreve o design desse experimento.
+
+\subsection{Questão de Pesquisa e Hipótese Operacional}
+\label{subsec:hipotese}
+
+A questão de pesquisa que orienta o experimento é: \textit{uma arquitetura híbrida que separa detecção determinística de oportunidades de raciocínio e comunicação LLM produz oportunidades mais válidas e acionáveis do que um agente LLM com contexto rico de domínio operando sobre os dados corporativos sem essa separação?}
+
+A hipótese operacional é que a Condição A (arquitetura híbrida) apresentará precisão e acionabilidade superiores às da Condição B (agente com contexto rico), com perfil de erros qualitativamente distinto: enquanto a Condição A produzirá erros predominantemente de raciocínio LLM (priorização subótima, agendamento inconveniente), a Condição B produzirá erros predominantemente de identificação (oportunidades inexistentes, oportunidades reais não identificadas) decorrentes de inferência incorreta de regras de negócio sobre schema complexo.
+
+\subsection{Condições Experimentais}
+\label{subsec:condicoes}
+
+\subsubsection{Condição A — Sistema Híbrido}
+
+A Condição A corresponde ao sistema implementado neste trabalho. O pipeline completo opera da seguinte forma: (1) jobs ETL em PySpark, executados em AWS Glue sobre os dados da plataforma Zoppy, calculam deterministicamente as métricas de elegibilidade para cada tipo de oportunidade, produzindo eventos estruturados em formato Parquet depositados em S3; (2) um orquestrador LLM recebe esses eventos enriquecidos com contexto de domínio estruturado (conforme os princípios da Seção~\ref{sec:estruturacao-contexto}) e decide, por empresa, se e quando comunicar; (3) um comunicador LLM gera a mensagem e a envia pelo canal determinado, após passagem por guard rails determinísticos.
+
+O output da Condição A para cada empresa avaliada consiste em: o conjunto de oportunidades identificadas pelo ETL (que é o universo de oportunidades elegíveis deterministicamente verificáveis), a seleção e priorização feitas pelo orquestrador LLM, e a mensagem de comunicação gerada para cada oportunidade comunicada.
+
+\subsubsection{Condição B — Agente com Contexto Rico de Domínio}
+
+A Condição B é o baseline de comparação. É fundamental que este baseline seja robusto: não é um agente sem contexto, o que tornaria a comparação trivial e academicamente irrelevante. A Condição B é implementada como um agente \textit{ReAct} \citep{yao2023react} com acesso a ferramentas de consulta ao banco de dados transacional da Zoppy, recebendo:
+
+\begin{itemize}
+    \item O schema completo do banco de dados transacional da Zoppy, incluindo definições de tabelas, colunas, tipos e relacionamentos;
+    \item Um documento descritivo do negócio, detalhando o que é cada entidade (loja, fluxo de automação, campanha, evento de CRM), como a plataforma opera e quais são os objetivos de customer success;
+    \item A mesma especificação de tarefa fornecida ao orquestrador da Condição A: identificar oportunidades de customer success para as empresas da amostra.
+\end{itemize}
+
+O conjunto de ferramentas disponibilizado ao agente é o mínimo suficiente para exploração autônoma do banco de dados:
+
+\begin{itemize}
+    \item \texttt{list\_tables()} — retorna a lista de tabelas disponíveis no schema;
+    \item \texttt{get\_table\_schema(table)} — retorna a definição estrutural da tabela informada;
+    \item \texttt{get\_sample\_rows(table, n=5)} — retorna registros de amostra para inspeção do conteúdo real;
+    \item \texttt{execute\_sql(query)} — executa consulta SQL arbitrária e retorna o resultado.
+\end{itemize}
+
+Para evitar exploração indefinida e garantir comparabilidade entre execuções, o agente opera com orçamento limitado de aproximadamente 15 chamadas de ferramentas por empresa avaliada. Esse orçamento é registrado na execução e reportado nos resultados, permitindo análise de quão exaustiva foi a exploração realizada.
+
+O output da Condição B é forçado ao mesmo schema estruturado da Condição A: para cada empresa, o agente deve retornar uma lista de oportunidades, cada uma com \texttt{opportunity\_type}, evidência textual que fundamenta a identificação e \texttt{priority\_score} relativo. Essa equivalência de formato é necessária para que a avaliação cega da Etapa 1 (Seção~\ref{subsec:metricas}) não distinga as condições por características de apresentação.
+
+O que o agente da Condição B \textit{não} recebe são as métricas específicas calculadas pelo ETL e os critérios exatos de elegibilidade das oportunidades. O agente deve inferir esses critérios a partir do contexto de domínio e dos dados disponíveis — precisamente o que a hipótese deste trabalho afirma ser problemático em domínios com regras de negócio específicas e schemas complexos.
+
+Essa formulação segue o espírito do benchmark CRMArena \citep{huang2024crmarena}, que avalia agentes LLM em tarefas de CRM com acesso a schema e ferramentas, mas sem codificação explícita das regras de negócio específicas — e documenta taxas de sucesso inferiores a 65\% mesmo nos modelos mais avançados. A diferença entre o CRMArena e a Condição B deste trabalho é que o CRMArena usa dados sintéticos e tarefas definidas a priori, enquanto a Condição B opera sobre dados reais da Zoppy com uma tarefa aberta de identificação de oportunidades.
+
+\paragraph{Modelo LLM} Tanto a Condição A (orquestrador e comunicador) quanto a Condição B utilizam o mesmo modelo subjacente — \texttt{gpt-4.1-mini} via OpenAI SDK. Essa escolha é deliberada e central para a validade interna do experimento: ao manter o modelo constante entre as condições, qualquer diferença observada nas métricas de precisão e acionabilidade pode ser atribuída à arquitetura — presença ou ausência da camada determinística de detecção —, não a diferenças de capacidade do modelo. A descrição completa da stack tecnológica do sistema da Condição A é apresentada no Capítulo~\ref{cap:implementacao}.
+
+\subsection{Corpus de Avaliação}
+\label{subsec:corpus}
+
+O corpus de avaliação será composto por uma amostra estratificada de empresas ativas na plataforma Zoppy para um mês de referência determinado. A estratificação é necessária para garantir representatividade de diferentes perfis de empresa ao longo de duas dimensões: porte (medido pelo número de clientes na base) e maturidade de uso da plataforma (medida pelo número de fluxos de automação ativos).
+
+O tamanho da amostra é definido em 50 empresas, distribuídas em quatro quadrantes resultantes da estratificação 2×2 (porte alto/baixo × maturidade alta/baixa), com 12 a 13 empresas por quadrante. Esse tamanho é suficiente para análise estatística das métricas de precisão e acionabilidade, viável em termos de carga de avaliação para a equipe de CS, e representativo da diversidade do portfólio da plataforma.
+
+A mesma amostra de 50 empresas é processada pelas duas condições, permitindo comparação pareada. O mês de referência selecionado deve ser aquele para o qual o ETL Gold já processou os dados (garantindo que a Condição A tenha inputs completos) e para o qual a equipe de CS possui contexto suficiente para validar as oportunidades.
+
+\subsection{Métricas e Protocolo de Coleta}
+\label{subsec:metricas}
+
+\subsubsection{Métricas de Avaliação}
+
+As oportunidades geradas por ambas as condições são avaliadas pelos especialistas da equipe de CS em duas dimensões:
+
+\textbf{Validade} (binária): a oportunidade identificada corresponde a uma situação real e verificável na conta da empresa? Uma oportunidade é válida se e somente se, ao inspecionar os dados da empresa, um especialista de CS confirma que a condição que define a oportunidade está genuinamente presente. Oportunidades inválidas incluem aquelas baseadas em inferência incorreta de dados (ex.: o agente concluiu que a loja não tem fluxo ativo quando de fato tem) e aquelas baseadas em regra de negócio incorretamente aplicada (ex.: o agente identificou como oportunidade uma situação que, segundo as políticas da Zoppy, não qualifica para comunicação).
+
+\textbf{Acionabilidade} (escala Likert 1--5): assumindo que a oportunidade é válida, quão acionável ela é para o CSM? Essa dimensão captura aspectos que a validade binária não captura: a oportunidade pode ser válida mas prematura (a loja acabou de ser onboardada), ou válida mas irrelevante para o momento da conta (a loja está em processo de cancelamento). A escala é ancorada em: 1 = não acionável (o CSM não tomaria nenhuma ação); 3 = parcialmente acionável (o CSM poderia agir, mas com ressalvas significativas); 5 = plenamente acionável (o CSM agiria imediatamente com base nessa oportunidade).
+
+A partir dessas avaliações, as seguintes métricas agregadas são calculadas:
+
+\begin{itemize}
+    \item \textbf{Precisão}: proporção de oportunidades identificadas que são válidas ($\text{Precisão} = \frac{\text{válidas}}{\text{total identificadas}}$);
+    \item \textbf{Cobertura}: proporção das oportunidades válidas identificadas por \textit{qualquer} condição (i.e., a união das duas condições mais eventuais adições da equipe de CS) que cada condição identifica individualmente — proxy de revocação com ground truth estimado;
+    \item \textbf{Acionabilidade média}: média das pontuações Likert sobre as oportunidades válidas, por condição.
+\end{itemize}
+
+\subsubsection{Protocolo de Coleta}
+
+O protocolo de coleta é estruturado em três etapas para controlar viés:
+
+\textbf{Etapa 1 — Apresentação cega.} As oportunidades de ambas as condições são combinadas, embaralhadas e apresentadas à equipe de CS sem identificação de condição de origem. Cada oportunidade é descrita em termos do tipo de oportunidade, da empresa em questão e das métricas que a fundamentam (quando disponíveis). Especialistas avaliam validade e acionabilidade de cada oportunidade de forma independente.
+
+\textbf{Etapa 2 — Enriquecimento do ground truth.} Após a avaliação cega, os especialistas têm a oportunidade de nomear oportunidades que nenhuma das condições identificou para as empresas da amostra. Essas oportunidades adicionais compõem o denominador da métrica de cobertura.
+
+\textbf{Etapa 3 — Análise de erros.} Com as condições reveladas, um subconjunto de oportunidades inválidas é submetido a análise qualitativa de erro. Cada erro é categorizado em uma das três classes: (i) \textit{erro estrutural} — o agente referenciou dados incorretamente, inferindo uma situação que os dados não suportam; (ii) \textit{erro de regra de negócio} — os dados consultados estão corretos, mas a lógica aplicada diverge das regras de elegibilidade específicas da Zoppy; (iii) \textit{falso positivo genérico} — a oportunidade existiria em um domínio CRM genérico, mas não qualifica para essa conta específica dadas suas particularidades.
+
+\subsubsection{Confiabilidade entre Avaliadores}
+
+Para estimar a confiabilidade da avaliação humana, 20\% da amostra de oportunidades (selecionados aleatoriamente, estratificados por condição) será avaliada por dois especialistas de CS independentes. A concordância entre avaliadores será medida pelo coeficiente Kappa de Cohen ($\kappa$) para a dimensão de validade (binária) e pelo coeficiente de correlação intraclasse (ICC) para a dimensão de acionabilidade (ordinal). Valores de $\kappa \geq 0{,}60$ são considerados suficientes para concordância substancial \citep{landis1977measurement}; o ICC será reportado com intervalo de confiança de 95\%.
+
+\subsection{Análise dos Dados}
+\label{subsec:analise}
+
+A comparação das métricas de precisão entre as condições A e B será feita por meio do teste de McNemar para proporções pareadas, adequado ao design com a mesma amostra de empresas processada por ambas as condições. Para a acionabilidade média, será utilizado o teste de Wilcoxon para amostras pareadas, dado o caráter ordinal da escala Likert.
+
+Dado o tamanho da amostra (50 empresas), análises de subgrupo por quadrante de estratificação (porte × maturidade) serão exploratórias e não confirmatórias — o poder estatístico é insuficiente para conclusões definitivas em subgrupos com 12--13 empresas. Essas análises têm o objetivo de identificar padrões que orientem pesquisa futura.
+
+A análise de erros da Etapa 3 é qualitativa. As frequências de cada classe de erro serão reportadas por condição, e casos representativos de cada classe serão descritos com suficiente detalhe para evidenciar o mecanismo de falha — sem revelar dados proprietários da Zoppy. O objetivo não é quantificar precisamente a taxa de cada classe de erro, mas demonstrar que as duas condições falham por razões qualitativamente distintas, o que tem implicações para o design de sistemas futuros.
+
+A Tabela~\ref{tab:experimento} sumariza o design experimental.
+
+\begin{table}[ht]
+\centering
+\caption{Sumário do design experimental}
+\label{tab:experimento}
+\begin{tabular}{p{4cm} p{5cm} p{5cm}}
+\hline
+\textbf{Dimensão} & \textbf{Condição A} & \textbf{Condição B} \\
+\hline
+Identificação de oportunidades & ETL PySpark com regras determinísticas & Agente LLM com schema + contexto de domínio \\
+Priorização e agendamento & Orquestrador LLM + safety net determinística & Agente LLM (integrado) \\
+Geração de comunicação & Comunicador LLM + guard rails & Agente LLM (integrado) \\
+Contexto fornecido & Métricas calculadas + contexto de domínio & Schema completo + descrição de negócio \\
+O que não recebe & — & Critérios exatos de elegibilidade; métricas pré-calculadas \\
+\hline
+\textbf{Corpus} & \multicolumn{2}{l}{50 empresas ativas na plataforma Zoppy, estratificadas por porte × maturidade} \\
+\textbf{Avaliadores} & \multicolumn{2}{l}{Especialistas da equipe de CS da Zoppy (avaliação cega por condição)} \\
+\textbf{Métricas} & \multicolumn{2}{l}{Precisão (binária), Cobertura (estimada), Acionabilidade (Likert 1--5)} \\
+\textbf{Análise estatística} & \multicolumn{2}{l}{McNemar (precisão); Wilcoxon (acionabilidade); Kappa (confiabilidade)} \\
+\hline
+\end{tabular}
+\fonte{Elaborado pelo autor.}
+\end{table}
+
+\subsection{Limitações do Design}
+\label{subsec:limitacoes-design}
+
+O design experimental apresenta três limitações que devem ser reconhecidas. A primeira é a especificidade de domínio: o experimento é conduzido exclusivamente sobre dados da Zoppy, com avaliadores familiarizados com as particularidades dessa plataforma. Os resultados são generalizáveis para outros domínios de CRM apenas com cautela, e a magnitude das diferenças encontradas provavelmente varia em função da complexidade do schema e da especificidade das regras de negócio de cada plataforma. Domínios com schemas mais simples ou regras de negócio mais próximas do conhecimento geral tendem a apresentar menor vantagem para a arquitetura híbrida.
+
+A segunda limitação é o potencial de contaminação entre condições: como o mesmo conjunto de empresas é processado por ambas as condições, e a Condição A inclui como output o conjunto de oportunidades do ETL, há o risco de que os avaliadores, ao avaliarem oportunidades da Condição B que diferem do ETL, as classifiquem como inválidas \textit{a priori}. O protocolo de apresentação cega mitiga, mas não elimina, esse risco.
+
+A terceira limitação é o escopo restrito das oportunidades avaliadas: o experimento cobre os tipos de oportunidade implementados no MVP do sistema — ativação de fluxos de carrinho abandonado e de aniversário. Tipos adicionais de oportunidade, caso implementados no futuro, podem apresentar perfis de dificuldade distintos para a Condição B.
+
+Essas limitações são documentadas como parte da contribuição do trabalho, pois delimitam o escopo de generalização das conclusões e orientam a agenda de pesquisa subsequente.
+
+% \bibliography{referencias}
+

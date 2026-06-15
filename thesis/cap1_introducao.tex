@@ -1,0 +1,61 @@
+% ============================================================
+%  CAPÍTULO 1 — INTRODUÇÃO
+%  ESQUELETO PARA DISCUSSÃO COM A ORIENTADORA
+% ============================================================
+
+\chapter{Introdução}
+\label{cap:introducao}
+
+\textit{[Este capítulo encontra-se em estado de esqueleto avançado. A estrutura abaixo apresenta o argumento completo que será desenvolvido na versão final do documento. Os parágrafos sinalizados em itálico indicam pontos a expandir.]}
+
+\section{Contextualização}
+\label{sec:contextualizacao}
+
+A automação de operações de \textit{Customer Success} em plataformas de \textit{Customer Relationship Management} (CRM) representa um dos campos de aplicação mais promissores e simultaneamente mais desafiadores para sistemas baseados em Grandes Modelos de Linguagem (LLMs). De um lado, há uma demanda real e mensurável por escala: equipes de CS são tipicamente subdimensionadas em relação à base de clientes, e a identificação proativa de oportunidades de ativação, expansão ou retenção é uma das atividades mais consistentemente associadas ao crescimento de receita em modelos de negócio SaaS. De outro lado, os dados sobre os quais essas decisões precisam ser tomadas vivem em schemas transacionais complexos, governados por regras de elegibilidade frequentemente não documentadas e dependentes de configurações de produto que evoluem com o tempo.
+
+A literatura recente sobre agentes LLM aplicados à análise de dados — discutida em profundidade no Capítulo~\ref{cap:revisao} — documenta avanços expressivos em capacidades como NL2SQL, geração de \textit{insights} e síntese de relatórios analíticos, mas converge em uma constatação relevante para este trabalho: a performance desses agentes degrada substancialmente quando os dados refletem a complexidade de ambientes empresariais reais. Em \textit{benchmarks} de domínio genérico, modelos de estado da arte atingem acurácias superiores a 86\%; em \textit{benchmarks} que refletem schemas corporativos típicos, a mesma classe de modelos opera abaixo de 65\%, com o caso particular de \textit{benchmarks} multi-tabela como Spider~2.0 caindo para algo em torno de 10\%.
+
+\section{Problema}
+\label{sec:problema}
+
+\textit{[Expandir: a tese deste trabalho é que essa degradação não é apenas um problema de capacidade de modelo a ser resolvido com escala — é uma limitação arquitetural que decorre da natureza dos LLMs. A solução proposta passa por separar deterministicamente o que pode e deve ser determinístico (verificação de regras de elegibilidade, processamento de grandes volumes, guard rails antes de ações irreversíveis) do que se beneficia genuinamente do raciocínio contextual do LLM (priorização, geração de linguagem natural, balanceamento de critérios sem lógica explícita). O Capítulo~\ref{cap:revisao} consolida a literatura que fundamenta essa separação; o Capítulo~\ref{cap:metodologia} a formaliza como framework de decisão; o Capítulo~\ref{cap:implementacao} a instancia em sistema real em produção.]}
+
+\section{Motivação}
+\label{sec:motivacao}
+
+\textit{[Expandir: a motivação prática vem da experiência do autor como cientista de dados na Zoppy, onde a construção do Agente CSM revelou que decisões arquiteturais informais — onde traçar a fronteira entre ETL e LLM — tinham impacto desproporcional sobre a confiabilidade do sistema. A motivação acadêmica é que a literatura, embora reconheça a tensão determinístico/LLM, raramente oferece critérios sistematizados de alocação testados empiricamente em domínios corporativos reais com avaliação por especialistas.]}
+
+\section{Objetivos}
+\label{sec:objetivos}
+
+\subsection{Objetivo Geral}
+
+Propor e validar empiricamente um framework de decisão para alocação de tarefas entre componentes determinísticos e componentes LLM em pipelines analíticos corporativos, aplicado à identificação automatizada de oportunidades de \textit{Customer Success} em plataformas de CRM.
+
+\subsection{Objetivos Específicos}
+
+\begin{enumerate}
+    \item Sistematizar, a partir da literatura recente, critérios explícitos para a alocação de tarefas entre camada determinística e camada LLM em arquiteturas híbridas;
+    \item Caracterizar a implementação do Agente CSM em produção na plataforma Zoppy como instância concreta da arquitetura híbrida proposta;
+    \item Conduzir experimento comparativo entre a arquitetura híbrida proposta e um agente LLM com contexto rico de domínio, sobre dados reais da plataforma Zoppy;
+    \item Avaliar os \textit{outputs} de ambas as condições experimentais com especialistas da equipe de \textit{Customer Success}, sob critérios de validade e acionabilidade das oportunidades identificadas;
+    \item Caracterizar qualitativamente os perfis de erro de cada arquitetura, evidenciando os mecanismos de falha distintivos.
+\end{enumerate}
+
+\section{Contribuições}
+\label{sec:contribuicoes}
+
+\textit{[Expandir: três contribuições principais. (i) Metodológica: o framework de critérios D1--D4 e L1--L4, aplicável a outros domínios além do CRM. (ii) Empírica: avaliação comparativa em dados reais com \textit{ground truth} estabelecido por especialistas de domínio — uma lacuna que a literatura de \textit{benchmarks} reconhece mas raramente preenche. (iii) Aplicada: documentação detalhada de uma instância de produção da arquitetura, suficiente para replicação em outros contextos de CRM.]}
+
+\section{Estrutura do Documento}
+\label{sec:estrutura}
+
+O restante deste trabalho está organizado em cinco capítulos. O Capítulo~\ref{cap:revisao} apresenta a revisão de literatura, organizada em torno do estado da arte em agentes LLM para análise de dados, das limitações dos \textit{benchmarks} existentes para avaliação em contextos corporativos, dos modos de falha característicos desses agentes em dados complexos, dos mecanismos de \textit{grounding} semântico e seus limites, e do padrão emergente de arquiteturas híbridas em sistemas analíticos confiáveis.
+
+O Capítulo~\ref{cap:metodologia} apresenta a metodologia em dois planos: o framework normativo de alocação de tarefas entre camadas determinística e LLM, com critérios e princípios de desempate em zona de fronteira; e o desenho do experimento comparativo, com hipótese operacional, condições experimentais, corpus de avaliação, métricas e protocolo de coleta com especialistas.
+
+O Capítulo~\ref{cap:implementacao} descreve a implementação do Agente CSM em produção na Zoppy como instância da arquitetura híbrida, evidenciando como cada componente do sistema materializa os critérios do framework do Capítulo~\ref{cap:metodologia}.
+
+O Capítulo~\ref{cap:resultados} apresenta os resultados da execução do experimento comparativo e a discussão analítica das diferenças entre as duas condições, incluindo análise qualitativa dos perfis de erro.
+
+O Capítulo~\ref{cap:consideracoes} sintetiza as conclusões do trabalho, discute as limitações do design experimental e do framework proposto, e aponta direções para pesquisa subsequente.

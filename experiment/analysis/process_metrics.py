@@ -156,7 +156,13 @@ def compute_pcf_binary(
         for opp in (t.get("submitted_opportunities") or []):
             by_pair[(c, m)].add(str(opp.get("opportunity_type")))
 
-    for (c, m), submitted in by_pair.items():
+    # Itera sobre TODOS os pares com trace completed — inclusive os que
+    # submeteram lista vazia. (Bug anterior: iterar `by_pair.items()` pulava
+    # as submissões vazias, porque `by_pair` só ganha entrada quando há ao menos
+    # uma oportunidade submetida. Isso zerava os FN das empresas que o agente
+    # decidiu não submeter nada, inflando o recall para 1.00.)
+    for (c, m) in pairs_completed:
+        submitted = by_pair.get((c, m), set())
         tier = tier_of.get(c) if tier_of else None
         for ot in opportunity_types:
             in_sub = ot in submitted

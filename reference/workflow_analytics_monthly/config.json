@@ -1,0 +1,40 @@
+{
+  "Name": "workflow_analytics_monthly",
+  "JobMode": "SCRIPT",
+  "Description": "Gera a tabela prata workflow_analytics_monthly com métricas de performance e oportunidade por empresa/mês/tipo de workflow (abandoned_cart, birthday). Execução mensal.",
+  "Role": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/<GLUE_SERVICE_ROLE>",
+  "ExecutionProperty": {
+    "MaxConcurrentRuns": 1
+  },
+  "Command": {
+    "Name": "glueetl",
+    "PythonVersion": "3"
+  },
+  "DefaultArguments": {
+    "--job-bookmark-option": "job-bookmark-disable",
+    "--spark-event-logs-path": "s3://<glue-assets-bucket>/sparkHistoryLogs/",
+    "--enable-job-insights": "false",
+    "--enable-continuous-cloudwatch-log": "true",
+    "--job-language": "python",
+    "--TempDir": "s3://<glue-assets-bucket>/temporary/",
+    "--enable-glue-datacatalog": "true",
+    "--enable-auto-scaling": "true",
+    "--datalake-formats": "iceberg",
+    "--conf": "spark.hadoop.fs.s3a.endpoint.region=us-east-1 --conf spark.sql.files.maxPartitionBytes=536870912"
+  },
+  "MaxRetries": 0,
+  "Timeout": 60,
+  "GlueVersion": "5.1",
+  "NumberOfWorkers": 20,
+  "WorkerType": "G.2X",
+  "ExecutionClass": "FLEX",
+  "Tags": {
+    "Application": "datalake",
+    "BudgetOwner": "squad-ai",
+    "Environment": "production",
+    "ManagedBy": "github-actions",
+    "Name": "workflow_analytics_monthly",
+    "Project": "csm-agent",
+    "Team": "squad-ai"
+  }
+}

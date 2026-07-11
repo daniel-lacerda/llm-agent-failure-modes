@@ -1,0 +1,87 @@
+% ============================================================
+%  CAPÍTULO 2 — FUNDAMENTAÇÃO TEÓRICA E TRABALHOS RELACIONADOS
+%  TCC: Modos de Falha de Agentes LLM ao Traduzir Especificações
+%       de Negócio em Procedimentos Analíticos sobre Dados
+%       Corporativos Reais --- Uma Caracterização Empírica
+%  Daniel Lacerda Pereira --- UFMG / Pós-Graduação em Ciência de Dados
+%  Orientadora: Prof.ª Michele A. Brandão
+% ============================================================
+
+\chapter{Fundamentação Teórica e Trabalhos Relacionados}
+\label{cap:revisao}
+
+Este capítulo cumpre dois papéis. Primeiro, apresenta os fundamentos de que o restante do trabalho depende: o que é um agente baseado em LLM, como opera o ciclo ReAct e em que consiste a tarefa de \textit{text-to-SQL} e sua métrica usual (Seções \ref{sec:agentes-analise} e \ref{sec:dados-reais}). Depois, revisa o que a literatura já sabe sobre esses agentes diante de dados corporativos: a queda de desempenho conforme o realismo aumenta (Seções \ref{sec:dados-reais} e \ref{sec:agentes-crm}), a natureza plausível e silenciosa de suas falhas (Seção \ref{sec:modos-falha}) e os limites das formas correntes de avaliá-los (Seção \ref{sec:avaliacao-limites}). A Seção \ref{sec:sintese} sintetiza o quadro e posiciona o trabalho nele.
+
+% ------------------------------------------------------------------
+\section{Agentes Baseados em LLMs e o Ciclo ReAct}
+\label{sec:agentes-analise}
+
+Um LLM é um modelo treinado sobre grandes volumes de texto para uma tarefa elementar: prever a continuação mais provável de uma sequência. Dessa base emergem as capacidades de linguagem e de raciocínio que o tornaram útil --- mas, por si só, ele apenas gera texto: não consulta um banco de dados, não executa código e não verifica o que afirma. O que o transforma em agente é a adição de ferramentas --- funções que o modelo pode invocar escrevendo, no próprio texto, uma chamada estruturada (por exemplo, uma consulta a ser executada no banco), cujo resultado o sistema executa e devolve --- e de autonomia para decidir, passo a passo, o que fazer com elas. Agente, neste trabalho, é isso: um LLM que, diante de uma tarefa, escolhe e executa as próprias ações sobre um ambiente até produzir uma resposta.
+
+O paradigma dominante para organizar esse comportamento é o ReAct \citep{yao2023react}, que intercala raciocínio e ação em três movimentos, ilustrados na Figura~\ref{fig:ciclo-react}. No pensamento, o agente registra em texto o seu raciocínio: o que já sabe, o que falta e o que pretende fazer. Na ação, materializa a intenção numa chamada de ferramenta --- consultar uma tabela, inspecionar o \textit{schema}. A observação é o resultado que o ambiente devolve, incorporado ao contexto para alimentar o pensamento seguinte. O ciclo se repete até que o agente julgue ter o suficiente e produza a resposta final. Um exemplo no cenário deste estudo: o agente pensa ``preciso verificar se existe automação de aniversário ativa'', age executando uma consulta à tabela de \textit{workflows} e observa as linhas retornadas --- e é sobre essa observação que decidirá o passo seguinte.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.95\textwidth]{figuras/fig_ciclo_react.pdf}
+\caption{O ciclo ReAct: o agente alterna pensamento, ação e observação até decidir concluir. Cada volta do ciclo fica registrada em texto, compondo o registro de execução que este trabalho analisa.}
+\label{fig:ciclo-react}
+\fonte{Elaborada pelo autor, com base em \citet{yao2023react}.}
+\end{figure}
+
+Duas propriedades desse ciclo importam diretamente ao trabalho. A primeira é que cada execução deixa um rastro textual completo --- pensamentos, ações e observações na ordem em que ocorreram ---, aqui chamado de registro de execução. É esse registro que torna o raciocínio do agente inspecionável e, portanto, torna possível avaliar o caminho percorrido, e não apenas a resposta (Capítulo~\ref{cap:metodologia}). A segunda é que o agente raciocina sobre o que as observações lhe mostram: se uma consulta retorna truncada ou falha, o passo seguinte parte de evidência incompleta --- distinção que a análise precisará fazer.
+
+A análise de dados que esses agentes passam a conduzir não é atividade nova: a área de descoberta de conhecimento em bases de dados a descreve há décadas como um processo em etapas --- selecionar, preparar, modelar e interpretar \citep{fayyad1996kdd, wirth2000crispdm}. O que muda é quem conduz: o roteiro que era do analista humano passa ao agente, que precisa reconstruí-lo a partir de um pedido em linguagem natural. A adoção é rápida e ampla, como mapeiam levantamentos recentes --- LLMs como analistas de dados \citep{tang2025llmagent}, agentes de ciência de dados \citep{rahman2025llmds}, aplicações em estatística \citep{huang2025survey} --- e como mostram os sistemas em operação: agentes que automatizam o ciclo analítico de ponta a ponta \citep{ou2025automind}, plataformas de \textit{business intelligence} que integram LLMs à exploração e à visualização de dados \citep{xie2024datalab, zhang2025dash} e soluções corporativas que combinam \textit{text-to-SQL} com camadas de análise \citep{jiang2025siriusbi, aws2025nl2sql}. A orquestração costuma se apoiar em \textit{frameworks} dedicados \citep{langchain2025langgraph} --- recurso que este estudo dispensa de propósito, pelas razões discutidas no Capítulo~\ref{cap:metodologia}.
+
+% ------------------------------------------------------------------
+\section{\textit{Text-to-SQL}: do Dado Depurado ao Fluxo Empresarial}
+\label{sec:dados-reais}
+
+A tarefa de \textit{text-to-SQL} --- converter uma pergunta em linguagem natural numa consulta SQL (\textit{Structured Query Language}) sobre um banco dado --- é o núcleo mais bem medido do campo, e sua métrica usual é a acurácia de execução: a consulta gerada é considerada correta se, executada, devolve o mesmo resultado que a consulta de referência escrita por humanos. Trata-se, note-se, de uma métrica de desfecho --- julga o resultado, não o caminho ---, característica que voltará à discussão na Seção~\ref{sec:avaliacao-limites}. A trajetória dos \textit{benchmarks} dessa tarefa conta, degrau a degrau, o que acontece quando o realismo aumenta.
+
+O primeiro degrau é o Spider~1.0: bancos acadêmicos, \textit{schemas} pequenos e limpos, perguntas autocontidas. Modelos de fronteira ultrapassam 86\% de acurácia de execução nele \citep{lei2025spider2} --- o \textit{benchmark} saturou e deixou de separar os sistemas.
+
+O segundo é o BIRD \citep{li2023bird}, que manteve o formato de uma pergunta para uma consulta, mas o assentou sobre 95 bancos de 37 domínios profissionais, com valores ruidosos e a exigência de conhecimento externo para ligar a pergunta ao \textit{schema}. Só essa dose de realismo derrubou o GPT-4 para 54,89\% de acurácia no conjunto de teste --- contra 92,96\% dos especialistas humanos \citep{li2023bird}.\footnote{O placar público do \textit{benchmark} evoluiu desde a publicação: em 2026, os melhores sistemas aproximam-se de 82\% de acurácia de execução, obtidos por \textit{pipelines} de múltiplas etapas, com o desempenho humano ainda como teto (\url{https://bird-bench.github.io}, acesso em julho de 2026).}
+
+O terceiro degrau, o Spider~2.0 \citep{lei2025spider2}, muda a unidade da tarefa: não mais uma consulta, e sim 632 fluxos de trabalho derivados de casos empresariais reais --- bancos que com frequência passam de mil colunas, hospedados em sistemas como BigQuery e Snowflake, múltiplos dialetos SQL e operações que vão da transformação à análise. Resolver esses casos exige buscar e entender metadados do banco, documentação de dialeto e até código de projeto. O efeito sobre o desempenho é drástico: o GPT-4o, que resolve 86,6\% das tarefas do Spider~1.0, resolve 10,1\% das do Spider~2.0. E a comparação mais eloquente usa um mesmo agente nos três degraus: 91,2\% no Spider~1.0, 73,0\% no BIRD e 21,3\% no Spider~2.0 \citep{lei2025spider2}.
+
+A leitura convergente é clara: o obstáculo não está em gerar SQL sintaticamente válido, e sim em navegar a irregularidade do ambiente real --- localizar os fatos num \textit{schema} extenso, suprir o conhecimento que a pergunta não traz, respeitar as convenções do domínio. Cada camada de realismo cobra o seu preço; para quem constrói esses sistemas, a questão útil é saber onde ele é cobrado.
+
+% ------------------------------------------------------------------
+\section{Agentes em Ambientes Corporativos: o Caso do CRM}
+\label{sec:agentes-crm}
+
+O mesmo padrão aparece quando a tarefa deixa de ser uma consulta e passa a ser um trabalho profissional. O CRMArena \citep{huang2024crmarena} construiu um ambiente realista de CRM sobre o \textit{schema} do Salesforce Service Cloud: nove tarefas de atendimento validadas por especialistas, distribuídas em três personas (atendente, analista e gerente), sobre dezesseis objetos industriais altamente interconectados --- contas, pedidos, casos, artigos de conhecimento --- e com variáveis latentes, como hábitos de reclamação, simulando distribuições realistas. Agentes de ponta resolvem menos de 58\% das tarefas sob a arquitetura ReAct --- a mesma deste estudo --- e menos de 65\% mesmo com ferramentas de chamada direta de função (\textit{function-calling}) construídas à mão \citep{huang2024crmarena}.
+
+O interesse por esse tipo de ambiente não é acidental. As tarefas de CRM e de \textit{Customer Success} --- reter clientes, prever cancelamento, identificar o momento de agir --- vinham sendo atendidas por modelos preditivos clássicos \citep{peker2022crm, bouraimi2024churn}; a promessa agora é delegá-las a agentes, que as executariam de ponta a ponta sobre o dado transacional. É exatamente nesse movimento que este trabalho se insere.
+
+Há, porém, um degrau que os \textit{benchmarks} corporativos não descem: seus dados são sintéticos --- realistas e validados, mas gerados. O presente estudo opera no degrau seguinte, com dados reais de produção, uma regra de negócio efetivamente documentada e um procedimento de referência em operação: as condições em que as irregularidades que induzem a falha não são simuladas, mas encontradas.
+
+% ------------------------------------------------------------------
+\section{A Natureza da Falha: Plausível e Silenciosa}
+\label{sec:modos-falha}
+
+Se as seções anteriores mostram que os agentes falham com frequência fora do ambiente controlado, esta mostra por que essas falhas são difíceis de ver. O fenômeno de base é a alucinação --- a geração de conteúdo plausível, porém não factual ---, amplamente documentado \citep{huang2025hallucination}. Num contexto analítico, a plausibilidade é o próprio problema: um número bem-formado, na ordem de grandeza esperada, entregue com segurança, não carrega em si nenhum sinal de que está errado.
+
+Os esforços de detecção confirmam o diagnóstico. A entropia semântica \citep{farquhar2024semantic} detecta confabulações gerando várias respostas para a mesma pergunta, agrupando-as pelo significado e medindo a incerteza entre os grupos: se o modelo oscila entre significados distintos, a resposta é suspeita. O método funciona --- e o seu próprio desenho é revelador: para flagrar o erro foi preciso ir além da resposta única, porque a resposta única não se denuncia.
+
+Trabalho recente argumenta que essa tendência tem origem estatística: os objetivos de treinamento e as práticas de avaliação recompensam a resposta confiante e penalizam a abstenção, de modo que o palpite seguro de si é incentivo, e não acidente \citep{kalai2025hallucinate}.
+
+A agentes autônomos soma-se uma fonte de variação própria: diante da mesma tarefa e dos mesmos dados, agentes distintos podem tomar caminhos analíticos distintos e chegar a resultados diferentes --- um análogo, para a inteligência artificial, dos ``graus de liberdade do pesquisador'' \citep{gao2026nonstandard}. O caminho escolhido, e não apenas a resposta, é portanto objeto legítimo de exame.
+
+% ------------------------------------------------------------------
+\section{Avaliação de Agentes Analíticos e Seus Limites}
+\label{sec:avaliacao-limites}
+
+A avaliação corrente desses agentes apoia-se sobretudo em \textit{benchmarks} de desfecho --- os que medem a qualidade do produto final, seja ele uma consulta, um número ou um \textit{insight}. Levantamentos recentes sistematizam essas práticas \citep{mohammadi2025eval}, e os \textit{benchmarks} voltados à análise de dados seguem a mesma lógica: medem a geração de \textit{insights} em múltiplos passos \citep{sahu2025insightbench}, a descoberta de \textit{insights} julgada por especialistas \citep{zhu2025insighteval} e o desempenho em tarefas de ciência de dados \citep{zhang2025datasci}.
+
+Três limites desse tipo de avaliação importam aqui. Primeiro, uma métrica de desfecho informa se a resposta foi correta, mas não em que ponto do procedimento a falha nasceu. Segundo, esses \textit{benchmarks} apoiam-se, em larga medida, em dados sintéticos ou curados --- justamente sem as irregularidades do dado de produção que provocam a falha. Terceiro, a comparação binária entre a resposta do agente e uma saída de referência pode confundir um erro de raciocínio do agente com o efeito de decisões da própria referência.
+
+Esses limites convergem num ponto cego específico: a avaliação de desfecho não distingue a resposta certa alcançada pelo procedimento certo da resposta certa alcançada por atalho --- e, para quem opera o agente sobre dados que mudam, a diferença importa, porque o atalho que hoje acerta é o que amanhã erra. Uma abordagem complementar avalia o procedimento do agente contra um procedimento sabidamente correto, sobre dados reais de produção, e caracteriza os modos de falha pelo mecanismo que os origina.
+
+% ------------------------------------------------------------------
+\section{Síntese e Posicionamento}
+\label{sec:sintese}
+
+Em síntese, a literatura estabelece um quadro consistente. Agentes LLM operando em ciclos de raciocínio e ação tornaram-se instrumentos cada vez mais capazes de análise de dados (Seção~\ref{sec:agentes-analise}). Seu desempenho, porém, cai a cada camada de realismo --- do dado limpo ao dado sujo, da consulta isolada ao fluxo empresarial (Seções \ref{sec:dados-reais} e \ref{sec:agentes-crm}). Suas falhas são plausíveis e silenciosas (Seção~\ref{sec:modos-falha}). E a avaliação corrente, centrada no desfecho sobre dados curados, não revela onde nem por que o procedimento quebra (Seção~\ref{sec:avaliacao-limites}).
+
+Este trabalho parte desse quadro com um recorte mais estrito que o usual. Os estudos revisados examinam, em geral, agentes respondendo a perguntas abertas de usuários; aqui, o agente executa regras de negócio documentadas --- especificações escritas que já dizem o que verificar e o que concluir, e para as quais existe um procedimento de referência em operação na produção. Esse recorte permite o que a avaliação de desfecho não permite: reconstruir, caso a caso, o caminho do agente, compará-lo com o caminho correto e atribuir cada falha à sua causa. A contribuição é descritiva --- uma classificação dos modos de falha ancorada em evidência de execução, sem medida de prevalência nem proposta de solução --- e dirige-se a quem constrói ou opera agentes sobre dados corporativos: um mapa de onde a vigilância precisa ir além da resposta final. O Capítulo~\ref{cap:metodologia} detalha o desenho do estudo que realiza esse recorte.

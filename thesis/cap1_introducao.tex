@@ -1,0 +1,71 @@
+% ============================================================
+%  CAPÍTULO 1 — INTRODUÇÃO
+%  TCC: Modos de Falha de Agentes LLM ao Traduzir Especificações
+%       de Negócio em Procedimentos Analíticos sobre Dados
+%       Corporativos Reais --- Uma Caracterização Empírica
+%  Daniel Lacerda Pereira --- UFMG / Pós-Graduação em Ciência de Dados
+%  Orientadora: Prof.ª Michele A. Brandão
+% ============================================================
+
+\chapter{Introdução}
+\label{cap:introducao}
+
+% ------------------------------------------------------------------
+\section{Contextualização}
+\label{sec:contextualizacao}
+
+Toda plataforma de software corporativo carrega, além do código, um corpo de regras de negócio registradas em linguagem natural: documentos que dizem o que verificar nos dados, como calcular e o que concluir. Colocar uma dessas regras para rodar sobre o banco de dados exige, hoje, um engenheiro --- é ele quem lê o texto, decide quais tabelas consultar e escreve o código que executa o cálculo. Agentes baseados em \textit{Large Language Models} (LLMs) prometem assumir esse papel: diante da regra escrita e com acesso aos dados, produzem a resposta por conta própria. A promessa é atraente porque escala: aplicar a mesma regra a mais uma empresa --- ou a mais mil --- deixa de exigir mais gente.
+
+Essa promessa esbarra na natureza dos dados corporativos reais. Eles vivem em \textit{schemas} transacionais grandes, com convenções de modelagem pouco óbvias e regras de negócio que mudam com o tempo. A literatura recente mostra que o desempenho desses agentes, alto em \textit{benchmarks} de domínio genérico e dados depurados, cai de forma acentuada em ambientes empresariais realistas \citep{huang2024crmarena}. Plataformas de \textit{Customer Relationship Management} (CRM, gestão de relacionamento com clientes) --- que concentram o histórico transacional e comportamental da base de clientes de uma empresa --- são um exemplo típico desse tipo de ambiente, e são o cenário deste estudo.
+
+% ------------------------------------------------------------------
+\section{Problema}
+\label{sec:problema}
+
+Entre a especificação --- a regra de negócio escrita --- e o resultado há uma etapa que este trabalho chama de tradução: converter a descrição em linguagem de negócio no procedimento operacional correto. Isso significa descobrir em quais tabelas os fatos estão, calculá-los da forma devida e concluir o que a regra pede. É nessa tradução que o agente falha --- e a falha não se anuncia: o resultado incorreto tem a mesma aparência de um correto, e é entregue com a mesma confiança \citep{huang2025hallucination}.
+
+A avaliação usual desses sistemas mede a acurácia agregada da resposta final, quase sempre sobre dados curados. Esse tipo de medida diz quantas vezes o agente errou, mas não diz onde nem por quê. É essa lacuna --- o mecanismo da falha sobre dados reais --- que este trabalho investiga.
+
+% ------------------------------------------------------------------
+\section{Motivação}
+\label{sec:motivacao}
+
+A motivação prática vem da experiência do autor, como cientista de dados, na construção de um sistema de agentes em produção. O sistema examina os dados de cada empresa cliente de uma plataforma de CRM em busca de oportunidades de geração de receita --- por exemplo, o momento em que ativar uma automação de marketing passa a compensar. Essa experiência tornou evidente que os agentes erram de maneiras sutis: uma oportunidade incorreta é, à primeira vista, indistinguível de uma correta. Entender onde e por que o erro acontece é condição para usar esses sistemas com responsabilidade --- e a questão prática não é se serão usados, mas como: o que este trabalho oferece a quem os adota é um mapa dos pontos que exigem atenção.
+
+A motivação acadêmica complementa a prática. A literatura raramente examina a falha caso a caso, comparando o caminho que o agente percorreu com um procedimento sabidamente correto sobre dados de produção --- e é exatamente esse exame que este trabalho realiza.
+
+% ------------------------------------------------------------------
+\section{Objetivos}
+\label{sec:objetivos}
+
+\subsection{Objetivo Geral}
+
+Caracterizar empiricamente os modos pelos quais agentes baseados em LLMs falham ao traduzir especificações de negócio documentadas em procedimentos analíticos corretos sobre dados corporativos reais.
+
+\subsection{Objetivos Específicos}
+
+\begin{enumerate}
+    \item Delimitar o cenário do estudo e o procedimento de referência --- o programa determinístico, em operação na produção, que define a forma correta de executar a tarefa e contra o qual o caminho do agente é comparado;
+    \item Compor, por amostragem orientada por propósito --- casos escolhidos deliberadamente para cobrir condições variadas de dificuldade, e não sorteados ---, o conjunto de empresas do estudo;
+    \item Definir critérios de avaliação de fidelidade de processo --- que julgam o caminho percorrido pelo agente, e não apenas a resposta final --- capazes de separar o erro do agente da regra incompleta e do dado atípico;
+    \item Analisar qualitativamente os registros de execução e produzir uma classificação, ancorada em evidência, dos modos de falha observados;
+    \item Comparar os achados entre dois modelos de fornecedores distintos, separando o que é particular de um modelo do que é próprio da tarefa.
+\end{enumerate}
+
+% ------------------------------------------------------------------
+\section{Contribuições}
+\label{sec:contribuicoes}
+
+Deste trabalho resultam três contribuições:
+
+\begin{enumerate}
+    \item \textbf{Descritiva}: uma classificação dos modos de falha de agentes LLM na tradução de especificações de negócio sobre dados corporativos reais, ancorada em evidência de execução. Ela descreve as falhas observadas; não pretende esgotá-las nem medir sua frequência;
+    \item \textbf{Metodológica}: um método de avaliação de fidelidade de processo que compara o caminho do agente com duas referências --- a regra escrita e o procedimento correto --- e, com isso, distingue três causas de erro: o raciocínio do agente, a regra que não especifica o procedimento por completo e o dado que foge do padrão. A lógica do método pode ser levada a outros domínios;
+    \item \textbf{Aplicada}: a caracterização de um sistema real de produção como cenário de estudo, com dados reais e procedimento de referência documentado.
+\end{enumerate}
+
+% ------------------------------------------------------------------
+\section{Estrutura do Documento}
+\label{sec:estrutura}
+
+O restante do trabalho organiza-se em cinco capítulos. O Capítulo~\ref{cap:revisao} apresenta os fundamentos --- agentes LLM, o ciclo ReAct e a tarefa de \textit{text-to-SQL} --- e revisa os trabalhos relacionados: a queda de desempenho sobre dados realistas, a natureza das falhas já documentadas e os limites das avaliações correntes. O Capítulo~\ref{cap:metodologia} apresenta o desenho do estudo --- a questão de pesquisa, o cenário e a referência, a amostra e os critérios de avaliação ---, além do procedimento de análise, das ameaças à validade e das limitações. O Capítulo~\ref{cap:implementacao} descreve o aparato experimental: o agente e suas ferramentas, o procedimento de referência de produção e os modelos avaliados. O Capítulo~\ref{cap:resultados} apresenta a classificação dos modos de falha, ilustrada por casos concretos e comparada entre os dois modelos. O Capítulo~\ref{cap:consideracoes} sintetiza as conclusões, discute as limitações e aponta trabalhos futuros.

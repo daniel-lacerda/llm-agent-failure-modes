@@ -1,0 +1,188 @@
+% ============================================================
+%  CAPÍTULO 4 — IMPLEMENTAÇÃO
+%  TCC: Modos de Falha de Agentes LLM ao Traduzir Especificações
+%       de Negócio em Procedimentos Analíticos sobre Dados
+%       Corporativos Reais --- Uma Caracterização Empírica
+%  Daniel Lacerda Pereira --- UFMG / Pós-Graduação em Ciência de Dados
+%  Orientadora: Prof.ª Michele A. Brandão
+% ============================================================
+
+\chapter{Implementação}
+\label{cap:implementacao}
+
+O capítulo anterior fixou o desenho do estudo e a sua justificativa; este descreve o aparato que o realiza. A relação entre os dois é de instanciação: cada elemento que a metodologia caracterizou de forma abstrata --- a referência determinística, os limiares de elegibilidade, a especificação entregue ao agente, os modelos avaliados --- corresponde aqui ao artefato concreto que o efetiva, com os seus identificadores, valores e estruturas. A exposição segue quatro passos. A Seção~\ref{sec:impl-referencia} apresenta a topologia dos dados e os dois trabalhos de processamento da referência, cuja descrição a Seção~\ref{sec:referencia} remeteu a este capítulo. A Seção~\ref{sec:impl-gates} dá os limiares numéricos e as fórmulas de projeção que a referência aplica. A Seção~\ref{sec:impl-spec} expõe a especificação tal como o agente a recebe, e o que a separa da referência. A Seção~\ref{sec:impl-agente} encerra com a arquitetura agêntica, as ferramentas, o protocolo e o registro de execução. O propósito não é documentar um sistema de produção por inteiro, mas tornar reprodutível e auditável o procedimento de referência e o agente confrontado com ele.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 4.1
+% ------------------------------------------------------------------
+\section{Topologia de Dados e Referência Operacional}
+\label{sec:impl-referencia}
+
+A janela do agente para os dados é a réplica de leitura do banco transacional da operação, um MySQL organizado em dois \textit{schemas}: o principal, com cerca de duzentas tabelas que guardam cadastros, vendas e comunicações, e \texttt{workflow}, com mais de duas dezenas que implementam o motor de fluxos automatizados. As tabelas seguem a convenção \textit{PascalCase} e as colunas a \textit{camelCase}; os identificadores são quase sempre \textit{Universally Unique Identifiers} (UUID) de trinta e seis caracteres; e a remoção é lógica, sinalizada por uma coluna de data de exclusão cuja ausência indica registro vivo. A referência não consulta esse mesmo armazenamento: ela roda sobre o \textit{data lake}, um espelho em camadas das mesmas tabelas operacionais, materializado em formato colunar e lido por consultas Spark. Os fatos subjacentes são os mesmos; o armazenamento físico e o instante de leitura, não --- diferença que a Seção~\ref{sec:referencia} antecipou e que é o substrato da atribuição de uma divergência à variação do dado (Seção~\ref{sec:metricas}).
+
+A referência decompõe-se em dois trabalhos sucessivos. O primeiro consolida, para cada empresa e tipo de fluxo, as métricas de contexto e de desempenho que a etapa seguinte requer --- volumes, proporções, cobertura de datas, \textit{ticket} médio e o estado da automação --- e as grava em uma tabela intermediária. O segundo consome essa tabela, aplica as regras de negócio e emite os eventos de oportunidade, com a granularidade de um evento por empresa, mês de referência, subtipo de fluxo e tipo de oportunidade. Importa registrar o escopo do que foi materializado: dos tipos de oportunidade previstos, apenas o de ativação --- a empresa que tem o fenômeno mas não tem o fluxo correspondente ativo --- é de fato produzido; o ramo de otimização permanece um espaço reservado, vazio. O universo da referência é, portanto, exatamente duas famílias de evento, carrinho-ativação e aniversário-ativação, que são as que o agente é incumbido de reproduzir.
+
+É na determinação do estado da automação que a semântica do \textit{schema} pesa, e é aí que os dois tipos de oportunidade se separam de modo instrutivo. Uma automação ativa é um \textit{template} de configuração ativo e não removido; o caminho até ele, porém, difere radicalmente entre os tipos. Para o carrinho, é um filtro direto sobre uma única tabela: o campo de tipo de entidade tem um valor dedicado ao carrinho abandonado, e basta selecionar o \textit{template} ativo que o carrega --- o mesmo estado também poderia ser rastreado, redundantemente, pela regra de gatilho. Para o aniversário, o campo existe, mas não discrimina: o seu valor é o genérico de fluxos sobre clientes, que abriga automações de naturezas diversas. O único caminho até o estado é, então, percorrer a cadeia que liga o \textit{workflow} aos seus passos, destes aos seus gatilhos e destes às suas regras, retendo aquelas cujo tipo é a regra de aniversário --- assimetria típica de bancos transacionais reais, cujo \textit{schema} evolui com o produto em vez de seguir um desenho uniforme. A Figura~\ref{fig:queries} apresenta as duas consultas em sua estrutura essencial.
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}{0.92\textwidth}
+\small
+\begin{verbatim}
+-- (a) Estado do carrinho: filtro direto sobre uma tabela
+SELECT w.id
+FROM   Workflows w
+WHERE  w.type      = 'TEMPLATE'
+  AND  w.parentId  IS NULL
+  AND  w.active    = 1
+  AND  w.deletedAt IS NULL
+  AND  w.entityType = 'ABANDONED_CART';
+
+-- (b) Estado do aniversario: cadeia de tres juncoes ate a regra
+SELECT w.id
+FROM       Workflows        w
+INNER JOIN WorkflowSteps    ws  ON ws.workflowId     = w.id
+INNER JOIN StepTriggers     st  ON st.workflowStepId = ws.id
+INNER JOIN StepTriggerRules str ON str.stepTriggerId = st.id
+WHERE  w.type      = 'TEMPLATE'
+  AND  w.parentId  IS NULL
+  AND  w.active    = 1
+  AND  w.deletedAt IS NULL
+  AND  w.entityType = 'CUSTOMER'
+  AND  str.type    = 'BIRTH_DATE';
+\end{verbatim}
+\end{minipage}
+\caption[Consultas de elegibilidade de estado da automação]{Estrutura essencial das duas consultas que determinam o estado da automação na referência. O carrinho resolve-se por um filtro sobre uma única tabela; o aniversário, apenas ao percorrer a cadeia \texttt{Workflows} $\rightarrow$ \texttt{WorkflowSteps} $\rightarrow$ \texttt{StepTriggers} $\rightarrow$ \texttt{StepTriggerRules} até a regra de aniversário.}
+\label{fig:queries}
+\fonte{Elaborado pelo autor a partir do código do primeiro trabalho da referência, o de consolidação.}
+\end{figure}
+
+A assimetria que a figura expõe é agravada por uma segunda distinção, interna à própria tabela de \textit{workflows}: ela armazena tanto os \textit{templates} de configuração quanto as instâncias de execução que deles derivam --- uma por cliente atingido, cada qual apontando para o \textit{template} que a originou. O estado relevante é o do \textit{template}: a oportunidade de ativação existe quando não há \textit{template} ativo do tipo, e um \textit{template} removido ou desativado não conta; as instâncias de execução, por numerosas que sejam, são execuções, e não a configuração. Determinar o estado exige, assim, isolar o \textit{template} de suas instâncias --- de forma direta para o carrinho, mediada por uma cadeia de três junções para o aniversário, e em ambos os casos distinguindo a configuração da execução. É este o ônus de descoberta de \textit{schema} que o agente herda, assimetria cujas consequências para o comportamento do agente o Capítulo~\ref{cap:resultados} examina. As consultas da Figura~\ref{fig:queries} reproduzem a lógica de elegibilidade que o trabalho de consolidação implementa; os identificadores físicos diferem entre o espelho do \textit{data lake}, sobre o qual a referência roda, e a réplica viva, que o agente consulta.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 4.2
+% ------------------------------------------------------------------
+\section{Critérios de Elegibilidade e Projeção da Oportunidade}
+\label{sec:impl-gates}
+
+Resolvido o estado, a referência submete cada candidato a uma sequência de filtros numéricos, organizados em três escopos: os universais, que toda empresa precisa satisfazer; os específicos de cada tipo de oportunidade; e os globais de significância, aplicados após a projeção do valor. A Tabela~\ref{tab:gates} reúne o conjunto completo.
+
+\begin{table}[ht]
+\centering
+\caption{Critérios de elegibilidade da referência operacional, por escopo.}
+\label{tab:gates}
+\begin{tabular}{p{5.2cm}p{8.6cm}}
+\toprule
+\textbf{Critério} & \textbf{Regra} \\
+\midrule
+\multicolumn{2}{l}{\textit{Universais (carrinho e aniversário)}} \\
+\midrule
+Empresa válida & Não removida; não é conta de teste \\
+Maturidade mínima & Cadastro há $\geq 30$ dias \\
+Fluxo inativo & Sem \textit{template} de automação ativo do tipo \\
+Contexto positivo & \textit{Ticket} médio e receita histórica $> 0$ \\
+\midrule
+\multicolumn{2}{l}{\textit{Carrinho abandonado}} \\
+\midrule
+Volume & Carrinhos abandonados no mês $\geq 1$ \\
+Relevância & Carrinhos $\geq 5{,}0\%$ da contagem de pedidos do mês \\
+Valor unitário & Valor médio do carrinho $> 0$ \\
+Significância relativa & Receita esperada $\geq 1{,}0\%$ da receita mensal \\
+\midrule
+\multicolumn{2}{l}{\textit{Aniversário}} \\
+\midrule
+Volume & Aniversariantes do mês seguinte $\geq 1$ \\
+Cobertura & Datas de nascimento $\geq 20{,}0\%$ da base de clientes \\
+Significância relativa & Receita esperada $\geq 0{,}3\%$ da receita mensal \\
+\midrule
+\multicolumn{2}{l}{\textit{Globais (após a projeção)}} \\
+\midrule
+Piso absoluto & Receita esperada $\geq$ R\$\,50,00 \\
+Teto relativo & Receita esperada $\leq 30\%$ da receita mensal \\
+\bottomrule
+\end{tabular}
+\fonte{Elaborado pelo autor a partir do código da referência operacional.}
+\end{table}
+
+A projeção da oportunidade segue, para os dois tipos, a mesma forma, com substituições próprias de cada um:
+\[
+\text{valor} \;=\; \text{volume} \times \text{valor unitário},
+\qquad
+\text{receita esperada} \;=\; \frac{\text{valor} \times \text{benchmark}}{100}.
+\]
+Para o carrinho, o volume é a média de carrinhos na janela do \textit{benchmark} e o valor unitário é o valor médio do carrinho na mesma janela --- com retorno ao mês de referência quando a janela não está disponível; para o aniversário, o volume é a contagem de aniversariantes do mês seguinte e o valor unitário é o \textit{ticket} médio da empresa. A taxa de conversão de \textit{benchmark} é global por tipo de fluxo, calculada sobre uma janela de um mês --- o mês anterior ao de referência ---, e vale $11{,}89\%$ para o carrinho e $0{,}58\%$ para o aniversário; a diferença de ordem de grandeza é estrutural, refletindo a intenção de compra menos ativa de quem aniversaria, frente a quem abandona um carrinho.
+
+A natureza desses limiares --- política operacional do produto, e não definição do que conta como oportunidade real --- foi discutida na Seção~\ref{sec:referencia}; o que este capítulo acrescenta são os seus valores concretos, que o agente nunca recebeu. Um ponto de fricção fica registrado para a seção seguinte: a janela de projeção do carrinho, que a referência fixa em um mês.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 4.3
+% ------------------------------------------------------------------
+\section{A Especificação como Entregue ao Agente}
+\label{sec:impl-spec}
+
+A especificação que o agente recebe é um \textit{prompt} de sistema fixo, idêntico em todas as execuções salvo pelo identificador da empresa; o Apêndice~\ref{ap:especificacao} a transcreve na íntegra. Ele transmite o contexto do produto; define, em linguagem de negócio, o que é cada oportunidade e em que condições existe; fornece a fórmula da receita esperada e as taxas de conversão de \textit{benchmark}; lista as ferramentas; e fixa o protocolo. O ponto decisivo, nos termos da Seção~\ref{sec:cenario}, é que se trata de uma especificação de negócio, não de um algoritmo: ela enuncia a intenção de cada critério e omite a sua operacionalização. O juízo de relevância é pedido qualitativamente --- descartar oportunidades de ``baixo impacto'' --- sem um limiar; a maturidade é ``histórico mínimo'' sem um número de dias; a projeção do carrinho deve ``usar mais de um mês'' para suavizar, sem dizer quantos; e as condições de elegibilidade são ``volume relevante'' e ``cobertura razoável'', sem os percentuais. Os únicos insumos quantitativos que a especificação entrega são as duas taxas de conversão de \textit{benchmark}.
+
+Disso resulta um conjunto de lacunas entre a especificação e a referência, que a Tabela~\ref{tab:delta} torna explícito. Cada linha registra um ponto em que a especificação cala um número que a referência fixa, ou em que as duas resolvem de modo distinto uma escolha que a tarefa deixa em aberto.
+
+\begin{table}[ht]
+\centering
+\caption{Lacunas entre a especificação entregue ao agente e a referência operacional.}
+\label{tab:delta}
+\begin{tabular}{p{3.5cm}p{5.0cm}p{5.3cm}}
+\toprule
+\textbf{Aspecto} & \textbf{Especificação ao agente} & \textbf{Referência operacional} \\
+\midrule
+Maturidade da empresa & ``Histórico mínimo'' (sem número) & Cadastro há $\geq 30$ dias \\
+Janela do carrinho & ``Usar mais de um mês'' para suavizar & Janela de um mês (o anterior) \\
+Significância & ``Baixo impacto'' descartável (qualitativo) & $\geq 1\%$ (carrinho), $\geq 0{,}3\%$ (aniversário); piso R\$\,50; teto $30\%$ \\
+Contagem de carrinhos & Não especificada & Pares distintos de carrinho, não contagem bruta \\
+Status do pedido & Não especificado & Apenas pedidos concluídos \\
+Fonte do \textit{ticket} médio & ``\textit{Ticket} médio histórico'' & Média na janela do \textit{benchmark} \\
+\midrule
+Conversão de \textit{benchmark} & $11{,}89\%$ / $0{,}58\%$ (fornecidas) & $11{,}89\%$ / $0{,}58\%$ --- idênticas \\
+\bottomrule
+\end{tabular}
+\fonte{Elaborado pelo autor.}
+\end{table}
+
+A leitura da tabela sustenta duas observações que a análise do Capítulo~\ref{cap:resultados} usa. A primeira apenas concretiza o desenho: essas lacunas são a contrapartida tabelada da decisão de transmitir a intenção sem a operacionalização (Seção~\ref{sec:cenario}), e é nelas que se ancoram as divergências atribuídas à especificação, não ao agente. A segunda aguça a atribuição. O único insumo quantitativo que o agente de fato recebe, a taxa de conversão, é idêntico ao da referência. Uma divergência de receita esperada não pode, portanto, vir da taxa: isola-se nos insumos da projeção --- o volume e o \textit{ticket} ---, exatamente as quantidades que as lacunas de contagem, de janela e de fonte do \textit{ticket} perturbam. Resta, ainda, uma tensão que o desenho deixa de pé: a especificação manda suavizar a projeção do carrinho ao longo de vários meses, enquanto a referência usa um único mês. Um agente que siga fielmente a instrução diverge da referência por construção --- uma lacuna que é da especificação, não do agente.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 4.4
+% ------------------------------------------------------------------
+\section{O Agente Avaliado: Arquitetura, Ferramentas e Protocolo}
+\label{sec:impl-agente}
+
+O agente segue o paradigma ReAct \citep{yao2023react} já descrito na Seção~\ref{sec:agente}, implementado diretamente sobre os \textit{Software Development Kits} nativos dos provedores, sem uma camada de orquestração de agentes como as que \textit{frameworks} de uso corrente oferecem \citep{langchain2025langgraph}. A cada passo, o modelo emite um movimento de raciocínio e uma ou mais ações --- chamadas de ferramenta ---, cujos resultados reentram no contexto para o passo seguinte. O andaime é deliberadamente mínimo, para que o comportamento observado seja atribuível ao modelo, e não a uma biblioteca interposta.
+
+Avaliam-se dois modelos, de provedores distintos. O GPT-5.4, da OpenAI, é acessado por sua interface de programação sob o identificador \texttt{gpt-5.4}; o Claude Sonnet 4.6 é servido pela AWS Bedrock sob o identificador \texttt{claude-sonnet-4-6}, através do perfil de inferência global \texttt{global.anthropic.\allowbreak claude-sonnet-4-6}. Ambos operam sob os parâmetros de decodificação padrão dos provedores, sem semente fixa; o não-determinismo entre execuções daí decorrente não é controlado --- limitação retomada no Capítulo~\ref{cap:consideracoes} e já assinalada na Seção~\ref{sec:limitacoes-design}. As razões de empregar dois modelos, e de não os comparar nem ordenar, foram dadas na Seção~\ref{sec:agente}; aqui registram-se apenas as suas identidades e configuração.
+
+O acesso aos dados se dá por cinco ferramentas, que são a única interface entre o modelo e o banco. A Tabela~\ref{tab:ferramentas} apresenta as suas assinaturas e os limites concretos do ambiente.
+
+\begin{table}[ht]
+\centering
+\caption{Ferramentas disponíveis ao agente e restrições do ambiente.}
+\label{tab:ferramentas}
+\begin{tabular}{p{3.9cm}p{5.2cm}p{4.7cm}}
+\toprule
+\textbf{Ferramenta} & \textbf{Função} & \textbf{Restrição} \\
+\midrule
+\texttt{list\_database\_\allowbreak structure} & Estrutura do banco por domínio funcional & As 233 tabelas dos dois \textit{schemas}, agrupadas \\
+\texttt{describe\_table} & Metadados de uma tabela (colunas, tipos, chaves) & Sem dados \\
+\texttt{sample\_rows} & Amostra aleatória de linhas de uma tabela & Padrão de cinco linhas \\
+\texttt{execute\_sql} & Consulta \texttt{SELECT} arbitrária & Somente leitura; até cem linhas retornadas, com sinalizador de truncagem; tempo-limite por consulta \\
+\texttt{submit\_\allowbreak opportunities} & Encerra a execução com a lista final & Terminal: após a chamada não há novas iterações \\
+\bottomrule
+\end{tabular}
+\fonte{Elaborado pelo autor a partir do \textit{prompt} e do registro de execução.}
+\end{table}
+
+Essas restrições não são cosméticas: elas delimitam o que o agente consegue observar. A consulta livre retorna no máximo cem linhas, sinalizando quando trunca, e está sujeita a um tempo-limite por consulta imposto no banco, que se manifesta como o erro de interrupção por tempo de execução (código \texttt{3024}) e se observa próximo de trinta segundos. O registro de execução contabiliza com que frequência esses limites se impõem --- entre as sessenta execuções, trinta e nove atingiram ao menos uma truncagem e dezessete ao menos um tempo-limite ---, contexto que a análise usa para separar um raciocínio defeituoso de uma evidência cerceada pelo ambiente (Seção~\ref{sec:metricas}).
+
+Cada execução é registrada na íntegra: por iteração, o texto emitido pelo modelo, as suas chamadas de ferramenta, os resultados destas --- com a contagem de linhas, o sinalizador de truncagem, o tempo de execução e um indicador de erro ---, a contagem de \textit{tokens} e a razão de parada. Uma propriedade desse registro é assimétrica entre os provedores e precisa ser declarada com clareza, porque condiciona a evidência que o próximo capítulo pode citar. O Claude Sonnet 4.6 emite o seu raciocínio ReAct como texto, capturado em quase todos os passos; o GPT-5.4 não expõe o seu raciocínio como texto --- os seus \textit{tokens} de raciocínio são internos e não aparecem no registro ---, de modo que o seu texto registrado é vazio até o passo final que antecede a submissão e a justificativa desta. Trata-se de um artefato da forma como cada provedor expõe o raciocínio intermediário, e não de uma propriedade da profundidade analítica dos modelos; nada se deve inferir disso sobre quanto cada um raciocina. A sua consequência para a análise é concreta e circunscrita: a evidência de raciocínio \textit{verbatim} está disponível para as execuções do Claude Sonnet 4.6 passo a passo, e para as do GPT-5.4 apenas na justificativa de submissão, de modo que um falso-negativo do GPT-5.4 --- uma submissão vazia --- deixa as ações e nenhum raciocínio enunciado. A divulgação reaparece como limitação no Capítulo~\ref{cap:consideracoes}.
+
+O protocolo por execução é o que a Seção~\ref{sec:agente} fixou: uma única empresa e um único mês de referência, orçamento de cinquenta chamadas de ferramenta e término na chamada de \texttt{submit\_opportunities}, cuja lista pode ser vazia. O estudo compreende as trinta empresas da amostra orientada por propósito (Seção~\ref{sec:amostra}), processadas uma vez por cada modelo --- sessenta execuções ao todo, todas concluídas ---, para o mês de referência \texttt{2026-04}, com as suas submissões confrontadas com os 416 eventos de oportunidade que a referência produziu para esse mês. Vale reafirmar, por fim, a topologia da Seção~\ref{sec:impl-referencia}: o agente roda sobre a réplica viva e a referência sobre o instantâneo do \textit{data lake}, de modo que uma fração das divergências decorre de o dado ter mudado entre as duas leituras --- a terceira origem de divergência que o próximo capítulo aplica.
+
+% ============================================================
+%  FIM DO CAPÍTULO 4.
+% ============================================================

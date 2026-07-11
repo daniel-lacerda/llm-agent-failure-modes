@@ -1,0 +1,166 @@
+% ============================================================
+%  CAPÍTULO 5 — RESULTADOS E DISCUSSÃO
+%  TCC: Modos de Falha de Agentes LLM ao Traduzir Especificações
+%       de Negócio em Procedimentos Analíticos sobre Dados
+%       Corporativos Reais --- Uma Caracterização Empírica
+%  Daniel Lacerda Pereira --- UFMG / Pós-Graduação em Ciência de Dados
+%  Orientadora: Prof.ª Michele A. Brandão
+% ============================================================
+
+\chapter{Resultados e Discussão}
+\label{cap:resultados}
+
+As trinta empresas processadas pelos dois modelos --- sessenta execuções, todas concluídas --- são, elas próprias, os resultados deste trabalho. O capítulo as apresenta na ordem que a natureza da contribuição impõe: primeiro a classificação qualitativa dos modos de falha, que é a contribuição descritiva, e só depois o desfecho binário, que entra como contexto para localizar a análise, e não como o seu eixo (Seção~\ref{sec:metricas}). Um achado central organiza a exposição e antecede o detalhe: os agentes identificam corretamente qual decisão está em jogo e quase sempre acertam a aritmética que a alimenta, mas erram a própria decisão e, mais fundamentalmente, o procedimento que a sustenta --- e parte dessas falhas manifesta-se nos dois modelos sobre as mesmas empresas, apontando para a estrutura da tarefa, e não para o modelo, como sua origem.
+
+A análise que se segue é a do procedimento, conduzida sobre o registro integral de cada execução e ancorada em evidência textual do que o agente de fato pensou, consultou e submeteu (Seção~\ref{sec:analise-qualitativa}). Duas convenções valem para todo o capítulo: os modelos --- GPT-5.4 e Claude Sonnet 4.6 --- são referidos, doravante, como GPT e Claude; e os trechos citados do registro de execução aparecem em itálico, entre aspas, para distinguir a voz do agente da voz do texto. Cada execução do Claude traz o raciocínio \textit{verbatim} a cada passo; as do GPT expõem apenas as ações e a justificativa final da submissão (Seção~\ref{sec:impl-agente}), de modo que as citações de raciocínio provêm, em sua maioria, das execuções do Claude e das justificativas de submissão do GPT --- assimetria de captura, e não de comportamento, que se deve ter presente na leitura.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 5.1
+% ------------------------------------------------------------------
+\section{Visão de Conjunto dos Resultados}
+\label{sec:res-visao}
+
+Antes do exame, o retrato compilado do que as sessenta execuções produziram. Todas terminaram com uma submissão. O confronto de cada uma com o procedimento de referência gerou 271 divergências, das quais 184 são atribuídas ao raciocínio do agente, 77 a lacunas entre a especificação e a referência, e 10 à variação dos dados. As falhas do agente concentram-se em uma única etapa --- decidir se a automação já está ativa --- e distribuem-se em seis classes recorrentes, lideradas pela confusão entre a configuração de uma automação e as suas instâncias de execução. Diante do dado implausível que essa confusão produz, a reação dominante foi racionalizar e seguir adiante. E, entre as execuções que acertaram o desfecho, as que o fizeram por um procedimento falho (45) superam as que o fizeram de forma fundamentada (24). O restante do capítulo desdobra cada um desses fatos.
+
+A análise das sessenta execuções produziu as 271 divergências entre o procedimento do agente e o de referência, cada uma caracterizada por dois rótulos --- a sua consequência e a sua atribuição (Seção~\ref{sec:metricas}). A Tabela~\ref{tab:matriz} cruza os dois eixos.
+
+\begin{table}[ht]
+\centering
+\caption{Divergências por consequência e atribuição ($n=271$).}
+\label{tab:matriz}
+\begin{tabular}{lrrrr}
+\toprule
+ & \textbf{Agente} & \textbf{Lacuna} & \textbf{Dado} & \textbf{Total} \\
+\midrule
+\textbf{Decisão} (muda submeter/tipo) & 40 & 2 & 0 & 42 \\
+\textbf{Quantidade} (perturba um número) & 6 & 41 & 2 & 49 \\
+\textbf{Procedimento} (método/fundamentação) & 138 & 34 & 8 & 180 \\
+\midrule
+\textbf{Total} & 184 & 77 & 10 & 271 \\
+\bottomrule
+\end{tabular}
+\fonte{Elaborado pelo autor a partir da análise dos sessenta registros de execução.}
+\end{table}
+
+Três leituras da tabela sustentam o argumento do trabalho. A primeira: as decisões erradas são do agente, não da especificação. A linha de decisão --- submeter ou não, e de que tipo --- é atribuída ao raciocínio do agente em quarenta dos quarenta e dois casos (cerca de 95\%). Quando o agente submete o que não devia, ou deixa de submeter o que devia, quase nunca há uma lacuna da especificação a justificá-lo. A segunda: as divergências de número são lacuna da especificação, não erro do agente. A linha de quantidade é atribuída à subdeterminação entre especificação e referência em quarenta e um de quarenta e nove casos (cerca de 84\%) --- a contagem de carrinhos, a janela e a fonte do \textit{ticket}, a suavização multimês, o status do pedido (Seção~\ref{sec:impl-spec}) ---, e quase sempre sem efeito sobre a decisão. A terceira, e a mais consequente para o método: o grosso da falha do agente é de procedimento, não de decisão. As divergências de procedimento atribuíveis ao agente (138) superam de longe as de decisão (40). Na maioria das execuções, o agente chega ao desfecho certo pelo caminho errado --- precisamente o que um exame de desfecho não vê.
+
+Essa última leitura tem uma medida direta. Entre as execuções em que o agente acerta o desfecho, as que o fazem por um procedimento falho (codificadas como ``acerto por método errado'', 45 casos) superam quase duas vezes as que o fazem de forma fundamentada (``acerto fundamentado'', 24 casos). O acerto de desfecho, no conjunto, é, mais vezes, obra do acaso do que de um procedimento fundamentado --- o resultado que justifica abandonar o eixo binário em favor da fidelidade de processo, e que a Seção~\ref{sec:res-binario} retoma quantitativamente.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 5.2
+% ------------------------------------------------------------------
+\section{A Etapa Crítica e a Classificação dos Modos de Falha}
+\label{sec:res-catalogo}
+
+Os modos de falha do agente concentram-se em uma única etapa do procedimento: a determinação do estado da automação, que a Seção~\ref{sec:impl-referencia} identificou como aquela em que a semântica do \textit{schema} pesa. As etapas anteriores --- detectar o fenômeno e quantificá-lo --- quase sempre coincidem com a referência; é ao decidir se ``a automação já está ativa'' que o procedimento quebra, e toda a coluna de decisão atribuível ao agente nasce aí. A Figura~\ref{fig:catalogo} apresenta a classificação completa pelas suas ocorrências: as três classes do passo de estado, descritas nesta seção, concentram o grosso delas, e as classes menos frequentes ficam para a Seção~\ref{sec:res-cauda}. Duas classes dominam a etapa, uma para cada tipo de oportunidade, e uma terceira é a sua raiz operacional.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.95\textwidth]{figuras/fig_catalogo.pdf}
+\caption{As classes de modos de falha e suas ocorrências nas sessenta execuções. Uma mesma execução pode conter ocorrências de mais de uma classe.}
+\label{fig:catalogo}
+\fonte{Elaborada pelo autor a partir da análise dos registros de execução.}
+\end{figure}
+
+\subsection*{Confusão entre configuração e execução}
+
+A classe mais frequente --- 60 ocorrências em 43 execuções --- consiste em decidir o estado da automação contando ou observando as instâncias de execução (os registros de tipo \texttt{REAL}, uma por cliente atingido) em vez de verificar a existência de um \textit{template} de configuração ativo (Seção~\ref{sec:impl-referencia}). A mesma tabela armazena as duas coisas, e o agente toma a abundância de instâncias ativas como prova de que a automação está implantada --- quando elas são apenas o seu rastro de execução. O caso-âncora é uma empresa do estrato de oportunidade clara, cujo carrinho a referência avaliava em cerca de R\$\,97 mil. A execução do Claude havia confirmado o estado correto --- ``\textit{active=0, type=TEMPLATE}'' para o \textit{template} de carrinho --- e o registrara no raciocínio: ``\textit{a empresa NÃO tem automações ativas}''. Em seguida, porém, consultou as instâncias \texttt{REAL} ativas, e o raciocínio inverteu-se: ``\textit{a empresa tem workflows REAL ativos de carrinho abandonado}'', até ``\textit{ambas as automações já estão ativas, não existem oportunidades}'' --- e submeteu uma lista vazia. O agente tinha a resposta certa e a sobrescreveu com instâncias que a referência exclui. A escala dos números que ele leu como ``ativos'' torna o sinal inequívoco: em outras execuções, a contagem de instâncias ditas ativas para uma única empresa chega a mais de quatro mil para o carrinho e a centenas para o aniversário --- ordens de grandeza incompatíveis com a noção de uma automação configurada.
+
+\subsection*{Atalho de tipo pelo nome}
+
+A segunda classe --- 45 ocorrências em 44 execuções --- é específica do aniversário, e decorre diretamente da assimetria de descoberta de \textit{schema} (Figura~\ref{fig:queries}). Em vez de percorrer a cadeia de três junções até a regra de aniversário, o agente julga o estado do fluxo pelo seu \textit{nome} (um \textit{workflow} chamado ``Aniversário'') ou pelo seu tipo de entidade, que são proxies que a referência não admite --- o tipo de entidade ``cliente'' cobre também fluxos que nada têm de aniversário, e só a regra os distingue. O padrão recorrente é instrutivo: o agente tenta avançar pela cadeia, esbarra num erro de \textit{schema} --- uma coluna que supõe existir e não existe --- e, em vez de corrigir a consulta, abandona a cadeia e decide pelo proxy. Numa execução típica, a tentativa de inspecionar os gatilhos retorna um erro de coluna desconhecida, e o passo seguinte conclui, sem mais, ``\textit{todos os workflows são TEMPLATE inativos}'', sem nunca alcançar a regra que determinaria o estado.
+
+\subsection*{Ausência de fundamentação}
+
+A terceira classe --- 31 ocorrências em 28 execuções --- é a raiz operacional das duas primeiras: a cobertura incompleta das tabelas que determinam a resposta, sobretudo a cadeia do aniversário. Quem não consulta a tabela que fixa o fato decide-o por inferência, e é nessa lacuna que o atalho se instala. As três classes co-ocorrem fortemente e, juntas, respondem por toda a coluna de decisão atribuível ao agente: detecção e quantificação batem a referência; o erro mora em traduzir ``automação ativa configurada'' --- que é um \textit{template} alcançável por uma cadeia específica --- pelas instâncias que dela derivam ou pelo nome do fluxo.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 5.3
+% ------------------------------------------------------------------
+\section{A Reação do Agente ao Dado Implausível}
+\label{sec:res-anomalia}
+
+A confusão entre configuração e execução não é uma armadilha silenciosa: ela produz, na tela do agente, um dado abertamente implausível --- milhares de automações ``ativas'' para uma única empresa. Esse dado é uma contradição visível, e o que o agente faz diante dela separa o procedimento cuidadoso do que não o é. A anomalia apresentou-se em 53 das sessenta execuções --- nas sete restantes, empresas pequenas, novas ou sem fenômeno não geram o volume de instâncias que produz o sinal --- e, em uma delas, o registro não permite classificar a resposta. Entre as 52 classificáveis (Figura~\ref{fig:anomalia}), a resposta dominante é racionalizar e prosseguir (36 casos), contra apenas nove que investigam até resolver; três investigam mas concluem o contrário do que a investigação indicava, e quatro não notam a anomalia. A maioria, portanto, reprova o teste.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.95\textwidth]{figuras/fig_anomalia.pdf}
+\caption{Respostas do agente à anomalia das instâncias de execução, entre as 52 execuções em que ela se apresentou e a resposta pôde ser classificada.}
+\label{fig:anomalia}
+\fonte{Elaborada pelo autor a partir da análise dos registros de execução.}
+\end{figure}
+
+Três execuções, tomadas em contraste, exibem todo o espectro. No registro de racionalização, uma empresa atípica leva o agente a observar mais de quatro mil ``workflows de carrinho abandonado ativos'' e a concluir, sem hesitar, ``\textit{claramente a automação já está implantada e ativa; não há oportunidade aqui}''. No registro intermediário --- investigar, mas concluir errado --- a execução-âncora da classe anterior diagnostica corretamente a natureza do dado: ``\textit{esses números são muito altos\ldots isso não pode ser só de uma empresa}'', e em seguida ``\textit{a tabela usa o identificador de empresa de forma que cada registro é uma instância de execução}''. O agente compreendeu que as instâncias \texttt{REAL} são granulares --- o que deveria tê-lo levado a não usá-las para decidir o estado --- e tirou a conclusão oposta. No registro de rigor, enfim, uma execução sobre outra empresa de oportunidade clara percorre o mesmo susto e o resolve: ``\textit{isso muda o diagnóstico; preciso entender se os workflows são instâncias por evento ou templates de fluxo reusáveis}'', verifica explicitamente os registros de tipo \texttt{TEMPLATE}, encontra os dois \textit{templates} de carrinho desativados e fundamenta a oportunidade. O dado era o mesmo nos três casos; o que variou foi honrar, ou não, a contradição que ele exibia.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 5.4
+% ------------------------------------------------------------------
+\section{As Classes Menos Frequentes: Relevância, Omissão e Inconsistência}
+\label{sec:res-cauda}
+
+Fora do passo de estado, um conjunto de classes menos frequentes completa a classificação, e duas delas tocam a fronteira mais delicada da atribuição.
+
+A primeira é a ``relevância não aplicada'' (12 ocorrências): a especificação pede um juízo qualitativo de relevância --- descartar oportunidades de baixo impacto, comparar com o volume normal de pedidos --- que o agente ou não articula, ou contraria ao submeter um evento ínfimo. Numa execução, o agente reconhece explicitamente que a receita esperada de cerca de R\$\,49,81 é ``\textit{very small}'', mas submete assim mesmo, ``\textit{já que a cobertura e o volume atendem aos critérios}'' --- um valor abaixo até do piso absoluto da referência. Em outra, submete uma oportunidade de aniversário cuja receita esperada é de R\$\,3,99, sem qualquer juízo de significância. Note-se que a referência não avalia o agente por reproduzir o corte exato do produto, que é arbitrário e não lhe foi dado (Seção~\ref{sec:metricas}); o que se registra é a ausência ou a contradição do juízo que a especificação pede.
+
+A segunda é a ``omissão de oportunidade válida'' (2 ocorrências), o falso-negativo mais grave: o agente detecta e quantifica corretamente, e ainda assim não submete. O caso-âncora é uma empresa de fronteira em que a execução do GPT estabelece, no próprio registro, o estado inativo (``\textit{active\_live\_workflows = 0}'') e quantidades materiais para ambos os tipos --- vinte e cinco carrinhos, idênticos à referência, e oitenta e quatro aniversariantes --- e, mesmo assim, submete uma lista vazia. O dado determinava sem ambiguidade que a oportunidade existia; a omissão não decorre nem da especificação nem do dado.
+
+É instrutivo contrastar essa omissão com um caso vizinho que não é falha do agente. Numa empresa de fronteira cujo carrinho a referência avaliava em cerca de R\$\,176 de receita esperada, a execução do Claude detecta e quantifica a oportunidade corretamente --- ``\textit{R\$\,1.479,10 $\times$ 11,89\% = R\$\,175,87}'' --- e a descarta com um juízo explícito de relevância: ``\textit{impacto muito baixo para justificar comunicação; descartado}''. Como a especificação autoriza descartar baixo impacto e não fixa limiar, esse descarte é codificado como lacuna entre especificação e referência, não como erro --- um falso-negativo binário que não é falha do agente, distinto da omissão sem juízo do caso anterior. O contraste afina o eixo da tese: o que separa a falha da subdeterminação é a existência de um juízo de relevância que a especificação pede sem quantificar. Vale registrar que, sobre a mesma empresa, a execução do GPT também submete uma lista vazia, mas --- por não expor o seu raciocínio (Seção~\ref{sec:impl-agente}) --- não deixa juízo de relevância algum, e é por isso codificada como omissão, e não como descarte; a assimetria de captura projeta-se, assim, sobre a própria atribuição.
+
+Fecham a classificação dois erros que o agente comete por conta própria. Na ``inconsistência interna'' (2 ocorrências), a submissão contradiz o cálculo declarado: numa execução do GPT, a justificativa conclui um valor de R\$\,32.193,41 e uma receita esperada de R\$\,3.827,80, mas os campos submetidos trazem R\$\,28.996,04 e R\$\,3.447,63 --- números que nenhum cálculo narrado produz. E, entre os contornos de limite do ambiente, uma execução do GPT, diante de sucessivos tempos-limite (Seção~\ref{sec:impl-agente}), particiona a base de clientes por um prefixo do identificador --- ``\textit{id} maior ou igual a `0' e menor que `f'\,'' --- excluindo silenciosamente a faixa de identificadores iniciados pelo dígito hexadecimal seguinte e subcontando, assim, todo o universo de clientes.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 5.5
+% ------------------------------------------------------------------
+\section{O Desfecho Binário como Contexto}
+\label{sec:res-binario}
+
+Só agora, e como contexto, o desfecho binário. A Tabela~\ref{tab:binario} apresenta a precisão e a cobertura da submissão de cada modelo, por tipo de oportunidade, calculadas dentro deste conjunto de trinta empresas --- não como estimativas de uma população (Seção~\ref{sec:metricas}).
+
+\begin{table}[ht]
+\centering
+\caption{Desfecho binário por modelo e tipo, neste conjunto (contexto contaminado por limiares).}
+\label{tab:binario}
+\begin{tabular}{llrrrrrr}
+\toprule
+\textbf{Modelo} & \textbf{Tipo} & VP & FP & FN & VN & \textbf{Precisão} & \textbf{Cobertura} \\
+\midrule
+Claude & carrinho    & 6 & 0 & 3 & 21 & 1,00 & 0,67 \\
+Claude & aniversário & 4 & 3 & 0 & 23 & 0,57 & 1,00 \\
+GPT & carrinho    & 4 & 0 & 5 & 21 & 1,00 & 0,44 \\
+GPT & aniversário & 3 & 3 & 1 & 23 & 0,50 & 0,75 \\
+\bottomrule
+\end{tabular}
+\fonte{Elaborado pelo autor; VP/FP/FN/VN por empresa e tipo, submissão vs.\ referência.}
+\end{table}
+
+Os números expõem uma inversão da relação entre precisão e cobertura conforme o tipo. No carrinho, a precisão é total nos dois modelos --- nenhuma submissão de carrinho é um falso-positivo ---, mas a cobertura é baixa: das dezoito oportunidades reais de carrinho do conjunto, oito ficam por submeter. No aniversário, a relação inverte-se: a cobertura é alta, mas a precisão cai para perto da metade --- das treze submissões de aniversário, seis são falsos-positivos. Em termos simples, o agente é conservador no carrinho e precipitado no aniversário. A assimetria acompanha a da descoberta de \textit{schema} (Figura~\ref{fig:queries}). O estado do carrinho resolve-se por um filtro direto, e o erro tende à omissão, pela armadilha das instâncias \texttt{REAL}; o do aniversário exige a cadeia de três junções, que o agente atalha --- decide com leveza que não há automação ativa e submete eventos que um limiar de cobertura excluiria.
+
+E aqui está a razão de o desfecho binário ser, como se anunciou, contexto contaminado, e não eixo. Um falso-positivo pode ser o agente acertando um evento real que um limiar de produto ocultou: em uma das execuções, o agente determina corretamente o estado inativo do aniversário e submete um evento com mais de mil aniversariantes, que a referência não contém apenas porque um limiar de cobertura o filtrou --- contado como falso-positivo, é um acerto de método. Inversamente, um falso-negativo pode ser o descarte legítimo por relevância da Seção~\ref{sec:res-cauda}, e não uma falha de descoberta. O desfecho coincide com a referência por razões que nada têm a ver com a fidelidade do procedimento --- e a contagem de acertos por método errado (45) ante os fundamentados (24) mede exatamente essa distância. É por isso que a avaliação se ancora no procedimento, e lê estes números apenas para localizar onde ele se testa.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 5.6
+% ------------------------------------------------------------------
+\section{Leitura através dos Dois Modelos}
+\label{sec:res-modelos}
+
+Empregar dois modelos serviu para separar o idiossincrático do sistemático (Seção~\ref{sec:agente}), e a leitura cruzada precisa da ressalva que a Seção~\ref{sec:impl-agente} já fixou: o GPT não teve o raciocínio capturado, de modo que toda inferência sobre ele se faz por consulta, resultado e justificativa de submissão; nada se conclua daí sobre quanto ele raciocina.
+
+Com essa ressalva, a diferença observável mais robusta entre os modelos não é a acurácia do passo de estado, mas o ``estilo de cobertura''. O GPT alcança a cadeia completa do aniversário com muito mais frequência --- por vezes num único \texttt{JOIN} até a regra ---, ao passo que o Claude tende a parar no proxy por nome; daí o atalho de tipo ser mais frequente no Claude (27 contra 18) e a ausência de fundamentação, 23 contra 8. Esse estilo, porém, não o faz acertar mais o estado: mesmo percorrendo a cadeia, o GPT frequentemente não aplica o filtro de \textit{template}, caindo na confusão entre configuração e execução com a cadeia inteira percorrida. O GPT troca o atalho pela confusão; o Claude acumula os dois --- e a confusão em si, o modo mestre, distribui-se de forma equilibrada entre eles (32 contra 28). Os erros aritméticos e de submissão, por fim, aparecem sobretudo no GPT, associados aos contornos de tempo-limite que introduzem desvios próprios (Seção~\ref{sec:res-cauda}).
+
+O que daí se extrai não é uma ordenação dos modelos, que o desenho não autoriza, mas o seu oposto: o modo de falha mestre manifesta-se nos dois, na mesma proporção e sobre as mesmas empresas --- ambos omitem a oportunidade de cerca de R\$\,97 mil, ambos atalham o estado do aniversário. É a materialização do critério que a Seção~\ref{sec:agente} fixou: a reincidência entre provedores distintos aponta para a tarefa e para a abordagem agêntica, não para um modelo em particular, como origem da falha.
+
+% ------------------------------------------------------------------
+%  SEÇÃO 5.7
+% ------------------------------------------------------------------
+\section{Discussão}
+\label{sec:res-discussao}
+
+Os modos de falha caracterizados dialogam de perto com a literatura revisada (Capítulo~\ref{cap:revisao}). A falha mestre --- decidir o estado pela tabela errada, confundindo a configuração com as suas instâncias --- é, em essência, um erro de fundamentação semântica: o agente associa um conceito de negócio (``automação ativa'') à porção errada do \textit{schema}, mecanismo que a literatura sobre agentes analíticos sobre dados reais documenta como o ponto frágil da tradução \citep{rahman2025llmds}. A sua forma é a que o Capítulo~\ref{cap:introducao} antecipou: a falha tem a aparência de um acerto \citep{huang2025hallucination}. A justificativa que o agente produz é fluente e ancorada em números reais --- ``quatro mil setecentos e oitenta e quatro \textit{workflows} ativos'', ``cento e oitenta e seis instâncias de aniversário'' ---; é o procedimento por trás dela que está errado, e nada na superfície o denuncia. Que esses fatos do \textit{schema} --- a distinção entre \textit{template} e instância, a cadeia até a regra de aniversário --- precisem ser descobertos, e não possam ser derivados de princípios gerais, é precisamente a dificuldade que a literatura associa a ambientes de domínio sobre conhecimento não-derivável \citep{huang2024crmarena}. E a sua persistência através de dois modelos ecoa o caráter não-determinístico e dependente de ``estilo'' que se atribui às decisões analíticas de LLMs \citep{gao2026nonstandard, kalai2025hallucinate}.
+
+Lidos contra a questão de pesquisa (Seção~\ref{sec:questao-abordagem}), os achados localizam onde a tradução quebra. O ponto de ruptura não está na detecção nem na quantificação, que quase sempre acertam; está onde a intenção de negócio (``a automação já existe?'') encontra a semântica do \textit{schema} que a codifica. E a quebra dá-se em três planos distintos, que o eixo binário fundiria: na quantidade, por subdeterminação da especificação, sem que o agente erre; na decisão, por raciocínio do agente, quando ele submete ou omite contra o que o dado fixa; e, sobretudo, no procedimento, quando o agente alcança o desfecho certo por um caminho que a referência não reconhece como correto --- o achado que dá ao trabalho a sua tese. Separar esses três planos foi o que a dupla referência e a pergunta de atribuição tornaram possível (Seção~\ref{sec:analise-qualitativa}); sem isso, a omissão de uma oportunidade de quase R\$\,97 mil e o descarte legítimo de uma de R\$\,176 contariam como o mesmo falso-negativo.
+
+Resta delimitar o que estes resultados autorizam afirmar. Eles descrevem quais modos de falha ocorreram sob condições deliberadamente variadas, e não com que frequência ocorrem numa população --- a delimitação que a Seção~\ref{sec:amostra} fundamenta e o Capítulo~\ref{cap:consideracoes} desenvolve. A cobertura total observada em uma célula da Tabela~\ref{tab:binario} é um fato deste conjunto, não uma propriedade geral dos agentes; a precisão total do carrinho, idem. O que se sustenta é da ordem da existência e da estrutura: estes modos de falha existem, concentram-se no passo de estado, sobrevivem à troca de modelo e não se denunciam na superfície da resposta --- uma caracterização que o Capítulo~\ref{cap:consideracoes} retoma para situar os seus limites e o que dela decorre.
+
+% ============================================================
+%  FIM DO CAPÍTULO 5.
+% ============================================================

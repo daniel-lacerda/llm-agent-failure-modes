@@ -1,0 +1,35 @@
+# Segredos e ambiente local — nunca versionar
+.env
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Dados privados de produção — nunca versionar (ver data/DATA_AVAILABILITY.md)
+data/traces/
+data/gold/
+data/logs/
+data/results/
+data/private/
+
+# LaTeX build
+thesis/*.aux
+thesis/*.bbl
+thesis/*.blg
+thesis/*.log
+thesis/*.out
+thesis/*.toc
+thesis/*.lof
+thesis/*.lot
+thesis/*.fls
+thesis/*.fdb_latexmk
+thesis/*.synctex.gz
+
+# SO / editor
+.DS_Store
+Thumbs.db

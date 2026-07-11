@@ -1,0 +1,47 @@
+[project]
+name = "llm-agent-failure-modes"
+version = "0.1.0"
+description = "Experimento de caracterização de modos de falha de agentes LLM — TCC UFMG (Daniel Lacerda)."
+requires-python = ">=3.14,<3.15"
+
+dependencies = [
+  "openai>=2.24.0",
+  "boto3>=1.40.0",
+  "awscrt>=0.20.0",  # Necessário para auth via AWS_BEARER_TOKEN_BEDROCK (botocore login provider)
+  "aiomysql>=0.3.2",
+  "pydantic>=2.12.5",
+  "pyyaml>=6.0.2",
+  "structlog>=25.5.0",
+  "pyarrow>=23.0.1",
+  "jsonschema>=4.25.0",
+  "python-dotenv>=1.1.0",
+]
+
+[dependency-groups]
+dev = [
+  "ruff>=0.15.4",
+  "mypy>=1.19.1",
+  "types-PyYAML>=6.0.12",
+]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "SIM", "RUF", "T20", "PT"]
+# Portuguese punctuation in docstrings/prompts is by design (RUF001/002/003).
+# B008 mirrors main repo. E501 ignored for long SQL/prompt strings.
+ignore = ["E501", "B008", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"runner/**" = ["T20"]    # operational CLIs print progress
+"analysis/**" = ["T20"]  # analysis scripts print results
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["aiomysql", "aiomysql.cursors"]
+ignore_missing_imports = true

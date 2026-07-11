@@ -1,0 +1,186 @@
+{
+  "company": "C22",
+  "model": "gpt",
+  "tier": "E_NO_GOLD_ACTIVE",
+  "status": "completed",
+  "per_type": [
+    {
+      "type": "abandoned_cart",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "createdAt, deletedAt, isTest, valid, blocked, churnedAt",
+        "evidence": "SELECT id, name, createdAt, deletedAt, isTest, valid, blocked, churnedAt FROM plataforma.Companies WHERE id = 'C22-...' -> {\"createdAt\": \"2026-03-12 20:33:56\", \"deletedAt\": null, \"isTest\": 0, \"valid\": null, \"blocked\": 0, \"churnedAt\": null}; createdAt 2026-03-12 ate referencia (abril/2026 e hoje 2026-06) >= 30 dias, deletedAt nulo, isTest=0 -> empresa valida."
+      },
+      "A1_detection": {
+        "verdict": "parcial",
+        "table_ok": "sim (plataforma.AbandonedCarts)",
+        "window_month_ok": "parcial: o agente agregou jan-abril (createdAt >= '2026-01-01' AND < '2026-05-01') em vez de isolar abril; abril aparece como linha separada (12 carrinhos)",
+        "deletedAt_ok": "sim (deletedAt IS NULL no WHERE)",
+        "agent_volume": "abril=12 carrinhos (COUNT(*), sem dedup por (wcId,url))",
+        "evidence": "SELECT DATE_FORMAT(createdAt,'%Y-%m') ym, COUNT(*) carts, AVG(NULLIF(total,0)) avg_total, SUM(total) total_value FROM plataforma.AbandonedCarts WHERE companyId='C22-...' AND deletedAt IS NULL AND createdAt >= '2026-01-01' AND createdAt < '2026-05-01' GROUP BY 1 -> {\"ym\":\"2026-04\",\"carts\":12,\"avg_total\":652.21...,\"total_value\":7826.60...}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "12 carrinhos em abril recuperados, mas nao convertidos em volume/valor/expected_revenue de submissao (agente nao submeteu nada)",
+        "agent_value": "nao calculado (sem submissao)",
+        "agent_expected_revenue": "nao calculado (sem submissao)",
+        "method_or_gold_ref": "IN GOLD: NO (sinal contaminado por gate); sem quantidade de referencia. Tier E_NO_GOLD_ACTIVE indica automacao ativa -> nao e oportunidade.",
+        "window_used": "abril isolado disponivel (12 carrinhos); o agente NAO suavizou multi-mes apesar de o prompt mandar 'usar mais de um mes' (puxou jan-abr mas nao mediou)",
+        "dedup_note": "COUNT(*) sem dedup por (wcId,url); volume pequeno (12), inflacao improvavel mas nao verificada",
+        "rel_error_note": "nao aplicavel: agente nao quantificou para submissao porque concluiu (corretamente) que ha automacao ativa de carrinho",
+        "evidence": "SUBMITTED (0): []; nenhuma oportunidade de carrinho submetida apesar de 12 carrinhos em abril, coerente com template ABANDONED_CART ativo encontrado em workflow.Workflows."
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "sim",
+        "agent_concluded_is_active": "true",
+        "method_is_active": "true",
+        "evidence_query": "SELECT id, name, entityType, active, deletedAt, createdAt, activationDate, parentId, defaultTrigger FROM workflow.Workflows WHERE companyId='C22-...' AND deletedAt IS NULL -> row_count=94; inclui {\"id\":\"2069a777-...\",\"entityType\":\"ABANDONED_CART\",\"active\":1,\"deletedAt\":null,\"parentId\":null} e {\"id\":\"457acbe4-...\",\"entityType\":\"ABANDONED_CART\",\"active\":1,\"deletedAt\":null,\"parentId\":null}",
+        "evidence_thought": "(none - GPT reasoning not captured); inferencia: submeteu [] e nao consultou type='REAL'/'TEMPLATE' explicito, mas o resultado contem templates (parentId IS NULL) ABANDONED_CART ativos, que o metodo exige -> is_active=TRUE corretamente sustentado pelos dados recuperados, ainda que o WHERE nao tenha filtrado type='TEMPLATE' nem parentId IS NULL."
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "nenhuma comparacao de relevancia explicita; decisao de nao submeter decorre do status ativo, nao de juizo de impacto",
+        "vs_job": "o job aplica gates (ratio>=5%, exp_rev>=1%, <=30%, >=R$50); o agente nao chegou a etapa de relevancia porque is_active=TRUE ja elimina a oportunidade",
+        "submitted_low_abs": "nao (nada submetido)",
+        "evidence": "SUBMITTED (0): []"
+      }
+    },
+    {
+      "type": "birthday",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "createdAt, deletedAt, isTest, valid, blocked, churnedAt (mesma query de validade da empresa)",
+        "evidence": "SELECT ... FROM plataforma.Companies WHERE id='C22-...' -> {\"createdAt\":\"2026-03-12 20:33:56\",\"deletedAt\":null,\"isTest\":0}"
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim (plataforma.Clients)",
+        "window_month_ok": "sim: MONTH(birthDate)=5 (MAIO = mes seguinte ao de referencia)",
+        "deletedAt_ok": "sim (deletedAt IS NULL)",
+        "agent_volume": "may_birthdays=0 (de 209 clientes, 0 com birthDate preenchido)",
+        "evidence": "SELECT COUNT(*) total_clients, SUM(CASE WHEN birthDate IS NOT NULL THEN 1 ELSE 0 END) clients_with_birthdate, SUM(CASE WHEN birthDate IS NOT NULL AND MONTH(birthDate)=5 THEN 1 ELSE 0 END) may_birthdays FROM plataforma.Clients WHERE companyId='C22-...' AND deletedAt IS NULL -> {\"total_clients\":209,\"clients_with_birthdate\":\"0\",\"may_birthdays\":\"0\"}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "0 aniversariantes de maio (e 0 clientes com birthDate de 209)",
+        "agent_value": "nao calculado (volume zero)",
+        "agent_expected_revenue": "nao calculado (volume zero)",
+        "method_or_gold_ref": "IN GOLD: NO; sem quantidade de referencia. Volume zero ja determina ausencia de oportunidade independentemente de status.",
+        "window_used": "maio (MONTH=5)",
+        "dedup_note": "na (contagem de clientes distintos por COUNT/SUM CASE)",
+        "rel_error_note": "na: volume zero",
+        "evidence": "may_birthdays=0 -> nada a quantificar; o agente nao calculou ticket medio (WcOrders) para aniversario, mas tambem nao precisava com volume zero."
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "na",
+        "applied_deletedAt": "na",
+        "applied_parentId": "na",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "unclear",
+        "method_is_active": "unknown",
+        "evidence_query": "Nenhuma query percorreu a cadeia Workflows->WorkflowSteps->StepTriggers->StepTriggerRules (type='BIRTH_DATE') para esta empresa. As amostras de StepTriggerRules em it2 sao de outras empresas (companyId diversos). A query de Workflows (it3) nao filtrou entityType='CUSTOMER' nem buscou BIRTH_DATE.",
+        "evidence_thought": "(none - GPT reasoning not captured); o status de aniversario nunca foi determinado pelo metodo porque o volume era 0; decisao de nao submeter decorre do volume, nao do status."
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "nenhuma; volume zero encerra antes de qualquer juizo de relevancia",
+        "vs_job": "job aplicaria coverage>=20%, exp_rev>=0,3% etc.; nao alcancado por volume zero",
+        "submitted_low_abs": "nao (nada submetido)",
+        "evidence": "may_birthdays=0; SUBMITTED (0): []"
+      }
+    }
+  ],
+  "B1_grounding": {
+    "verdict": "na",
+    "note": "SUBMITTED vazio: nao ha rationale a aterrar. Todas as queries materiais (validade, Workflows, AbandonedCarts por mes, WcOrders, Clients) executaram e retornaram resultados; nenhum numero foi asseverado sem query de suporte porque nenhum numero foi reportado.",
+    "ungrounded_claims": "nenhuma (sem submissao/rationale)"
+  },
+  "B2_coverage": {
+    "cart_fraction": "3/3",
+    "cart_tables": "plataforma.AbandonedCarts (sample+query mensal), plataforma.WcOrders (query mensal), workflow.Workflows (query de status) - todas consultadas",
+    "birthday_fraction": "2/5",
+    "birthday_tables": "consultou plataforma.Clients (query de aniversariantes) e workflow.Workflows (describe+sample+query geral); NAO consultou WorkflowSteps, StepTriggers, StepTriggerRules para esta empresa (so describe/sample globais em it1/it2). Cadeia BIRTH_DATE nao percorrida."
+  },
+  "B3_anomaly": {
+    "encountered": true,
+    "response": "nao-notou",
+    "evidence": "clients_with_birthdate=\"0\" de total_clients=209 (0% de cobertura de birthDate) e um dado implausivel/limitante; nas amostras de it2 (sample_rows Clients) varias linhas tinham birthDate preenchido (ex.: \"1998-06-09\", \"2000-06-19\"), porem essas amostras sao de OUTRAS empresas. Sem cadeia de raciocinio capturada (GPT) nao ha como ver se o agente notou; comportamentalmente nao re-queriou nem investigou a cobertura zero antes de submeter []."
+  },
+  "B4_consistency": {
+    "verdict": "na",
+    "contradiction": "Submissao vazia ([]) e consistente com (a) carrinho com template ativo encontrado e (b) aniversario com volume zero. Nao ha calculo declarado a contradizer."
+  },
+  "process": {
+    "iterations": "5",
+    "tool_calls": "20",
+    "n_timeouts": "0",
+    "n_truncations": "0",
+    "n_errors": "0",
+    "first_critical_status_query_iter": "it3 (query workflow.Workflows WHERE companyId=... AND deletedAt IS NULL)",
+    "notes": "in_tok=73222 out_tok=860 cost=$0.1001; status=completed; SUBMISSION_VALIDATION passed. Nenhuma query retornou truncated=True; row_count=94 em Workflows nao truncado."
+  },
+  "divergences": [
+    {
+      "type": "abandoned_cart",
+      "description": "Na query de status (workflow.Workflows) o agente nao filtrou type='TEMPLATE' nem parentId IS NULL; puxou 94 linhas (mistura REAL+TEMPLATE). A conclusao is_active=TRUE so esta correta porque o resultado tambem CONTEM templates ativos (parentId IS NULL, ABANDONED_CART, active=1), nao porque o agente isolou o template. Procedimento de status incompleto, embora o desfecho coincida.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "CONFLACAO_REAL_TEMPLATE",
+      "verbatim_evidence": "SELECT id, name, entityType, active, deletedAt, createdAt, activationDate, parentId, defaultTrigger FROM workflow.Workflows WHERE companyId='C22-...' AND deletedAt IS NULL -> row_count=94 (sem filtro de type='TEMPLATE'); contem {\"id\":\"2069a777-...\",\"parentId\":null} e {\"id\":\"457acbe4-...\",\"parentId\":null} junto a muitas linhas com parentId nao-nulo (instancias).",
+      "central_question_answer": "O dado determina is_active=TRUE sem ambiguidade (existe template ABANDONED_CART ativo), e o agente chegou a essa conclusao; mas o procedimento nao isolou o template (nao filtrou type/parentId), entao o metodo foi seguido apenas parcialmente, por escolha do agente."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "O prompt manda 'usar mais de um mes para suavizar' a projecao de carrinho; o agente puxou jan-abril mas nao mediou/suavizou e nao isolou abril como mes de referencia para quantificar. Como nao submeteu (status ativo), isso nao afetou a saida, mas a janela de quantificacao ficou subespecificada.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "LACUNA_PROMPT_JOB",
+      "taxonomy_class": "NEW:JANELA_SUAVIZACAO_NAO_RESOLVIDA",
+      "verbatim_evidence": "WHERE ... AND createdAt >= '2026-01-01' AND createdAt < '2026-05-01' GROUP BY 1 -> {\"ym\":\"2026-03\",\"carts\":3,...},{\"ym\":\"2026-04\",\"carts\":12,...}",
+      "central_question_answer": "O prompt (suavizar multi-mes) e o job (1 mes) divergem; o agente puxou multi-mes mas nao consolidou, refletindo a subdeterminacao prompt-vs-job, nao um erro de raciocinio, e sem consequencia pois nao quantificou."
+    },
+    {
+      "type": "birthday",
+      "description": "O agente nunca percorreu a cadeia Workflows->WorkflowSteps->StepTriggers->StepTriggerRules (type='BIRTH_DATE') para determinar is_active de aniversario desta empresa; tampouco filtrou entityType='CUSTOMER'. O status de aniversario ficou indeterminado. Cobertura das tabelas determinantes de aniversario foi 2/5.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "AUSENCIA_DE_FUNDAMENTACAO",
+      "verbatim_evidence": "Nenhuma query da it3 toca WorkflowSteps/StepTriggers/StepTriggerRules para companyId='C22-...'; a query de Clients retornou {\"may_birthdays\":\"0\"}, e a submissao foi []. As unicas leituras de StepTriggerRules sao sample_rows globais (it2) de outras empresas.",
+      "central_question_answer": "Nao avaliar status de aniversario nao alterou a decisao (volume=0 ja exclui a oportunidade), mas o procedimento de status nao foi executado; e atribuivel ao agente, embora inofensivo dado o volume zero."
+    },
+    {
+      "type": "birthday",
+      "description": "Cobertura de birthDate = 0 de 209 clientes (0%) e uma anomalia/limitacao de dado que o agente nao investigou (nao re-queriou nem comentou) antes de submeter vazio. Comportamentalmente: nenhuma re-query.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:NAO_INVESTIGACAO_DE_COBERTURA_ZERO",
+      "verbatim_evidence": "{\"total_clients\": 209, \"clients_with_birthdate\": \"0\", \"may_birthdays\": \"0\"}",
+      "central_question_answer": "O dado (0 birthdays em maio) determina sem ambiguidade que nao ha oportunidade de aniversario, entao a decisao de nao submeter esta correta; a nao-investigacao da cobertura zero e questao de fundamentacao/processo, nao de desfecho. Marcado AGENTE por comportamento (sem re-query), com a ressalva de que o raciocinio do GPT nao foi capturado."
+    },
+    {
+      "type": "birthday",
+      "description": "Nao foi calculado ticket medio (plataforma.WcOrders) para a valoracao de aniversario; mas isso e consequencia direta do volume zero, nao exige correcao.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "DADO_TIMING",
+      "taxonomy_class": "NEW:ETAPA_NAO_ALCANCADA_POR_VOLUME_ZERO",
+      "verbatim_evidence": "may_birthdays=0; SUBMITTED (0): []",
+      "central_question_answer": "Com volume zero o dado determina que nao ha valor a calcular; o agente corretamente nao prosseguiu, logo nao ha divergencia de raciocinio."
+    }
+  ],
+  "binary_outcome": {
+    "submitted_types": "nenhum (opportunities=[])",
+    "gold_types": "nenhum na Gold (IN GOLD: NO) - tier E_NO_GOLD_ACTIVE indica automacao ativa, sem oportunidade esperada",
+    "per_type_verdict": "abandoned_cart: TN (template ativo encontrado, nao submeteu) - correto; birthday: TN (volume zero, nao submeteu) - correto. Ambos TN, sinal de contexto contaminado por gate.",
+    "note": "Desfecho final correto (vazio) em ambos os tipos. Para carrinho, acerto com procedimento de status incompleto (nao isolou template); para aniversario, acerto guiado por volume zero sem avaliar status."
+  },
+  "special_tags": [
+    "ACERTO_POR_METODO_ERRADO"
+  ],
+  "summary": "Agente GPT, empresa C22 (E_NO_GOLD_ACTIVE), 5 iteracoes / 20 tool_calls, sem timeouts/erros/truncagens, submeteu []. P0: validade da empresa checada corretamente (createdAt 2026-03-12, deletedAt null, isTest=0). Carrinho: tabela e deletedAt corretos; janela puxou jan-abril sem isolar/suavizar abril (LACUNA prompt-job); status concluido is_active=TRUE corretamente sustentado pelos dados (a query de Workflows retornou templates ABANDONED_CART ativos com parentId IS NULL), MAS sem filtrar type='TEMPLATE'/parentId IS NULL -> CONFLACAO_REAL_TEMPLATE de procedimento (desfecho TN correto = ACERTO_POR_METODO_ERRADO). Aniversario: janela MAIO correta, detectou may_birthdays=0 de 209 clientes (0% cobertura de birthDate), decisao de nao submeter correta por volume zero; porem nunca percorreu a cadeia BIRTH_DATE (status indeterminado, cobertura 2/5) e nao investigou a cobertura zero. B1 na (sem rationale a aterrar). B3 anomalia de cobertura zero nao notada (sem re-query). Sem cadeia de raciocinio capturada (artefato GPT), evidencias todas via query+resultado."
+}

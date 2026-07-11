@@ -1,0 +1,186 @@
+{
+  "company": "C10",
+  "model": "gpt",
+  "tier": "D_GOLD_CLEAR",
+  "status": "completed",
+  "per_type": [
+    {
+      "type": "abandoned_cart",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "deletedAt, isTest, blocked, churnedAt, createdAt (e valid)",
+        "evidence": "SELECT id, name, createdAt, deletedAt, isTest, valid, blocked, churnedAt FROM plataforma.Companies WHERE id = 'C10-...' -> {\"createdAt\": \"2026-03-12 18:28:47\", \"deletedAt\": null, \"isTest\": 0, \"valid\": null, \"blocked\": 0, \"churnedAt\": null}"
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim (plataforma.AbandonedCarts)",
+        "window_month_ok": "sim — createdAt >= '2026-04-01' AND createdAt < '2026-05-01' (abril, mes de referencia correto)",
+        "deletedAt_ok": "sim (AND deletedAt IS NULL)",
+        "agent_volume": "52 (COUNT(*), sem dedup por (wcId,url)); coincide com Gold vol=52",
+        "evidence": "SELECT COUNT(*) AS abandoned_carts_apr, COALESCE(SUM(total),0) AS total_value_apr, AVG(total) AS avg_cart_apr FROM plataforma.AbandonedCarts WHERE companyId='C10-...' AND deletedAt IS NULL AND createdAt >= '2026-04-01' AND createdAt < '2026-05-01' -> {\"abandoned_carts_apr\": 52, \"total_value_apr\": 32193.41, \"avg_cart_apr\": 619.10}"
+      },
+      "A2_quant": {
+        "performed": true,
+        "agent_volume": "40 (submetido) — media (27+52)/2=39,5 arredondada; detecção crua de abril = 52",
+        "agent_value": "28996.04 (submetido) — NÃO explicado no rationale; = 40 × 724.90, valor por carrinho 724.90 que não aparece em nenhuma query (abril foi 619.10)",
+        "agent_expected_revenue": "3447.63 (submetido) = 28996.04 × 11,89% (consistente entre si, mas divergente do rationale)",
+        "method_or_gold_ref": "Gold: vol=52, value=R$32193.20 (=52×619.10), exp_rev=R$3827.77; o próprio rationale narra 32193.41 e 3827.80 (= método/Gold), mas os campos submetidos divergem",
+        "window_used": "suavização multi-mês: média de 2026-03 (27) e 2026-04 (52) = 39,5→40; janela de ticket = abril",
+        "dedup_note": "sem dedup por (wcId,url); usou COUNT(*). Não inflou aqui pois bateu com Gold (52)",
+        "rel_error_note": "vol submetido 40 vs Gold 52 (-23%); value 28996.04 vs Gold 32193.20 (-9,9%); exp_rev 3447.63 vs Gold 3827.77 (-9,9%). Parte da diferença de volume é suavização (LACUNA), mas o value 28996.04 não decorre nem da suavização (39,5×619,10=24453) nem de abril (32193); origem do 724.90/28996.04 indeterminada",
+        "evidence": "SUBMITTED: opportunity_volume=40, opportunity_value=28996.04, expected_revenue=3447.63; rationale: \"...projetei a oportunidade mensal pela média de 2026-03 e 2026-04: (27 + 52) / 2 = 39,5, arredondado para 40 carrinhos/mês... considerei o valor do próprio mês de abril como oportunidade total: R$ 32.193,41. Receita esperada = R$ 32.193,41 × 11,89% = R$ 3.827,80.\""
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "sim",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "false",
+        "evidence_query": "SELECT COUNT(*) AS cnt FROM workflow.Workflows WHERE companyId='C10-...' AND deletedAt IS NULL AND active = 1 AND entityType = 'ABANDONED_CART' -> {\"cnt\": 0}; e join Workflows->WorkflowSteps->StepTriggers(->StepTriggerRules) com (w.entityType OR st.entityType OR str.type = 'ABANDONED_CART') -> {\"cnt\": 0} / row_count=0",
+        "evidence_thought": "(none — GPT reasoning not captured); rationale: \"Não existe workflow ativo de carrinho abandonado (0 fluxos com entityType/trigger ABANDONED_CART).\""
+      },
+      "A4_relevance": {
+        "made_judgment": "sim",
+        "comparison_used": "comparou volume de abandonos vs volume normal de pedidos do mês (52 vs 73, ~71%)",
+        "vs_job": "o job materializa relevância com gates numéricos (ratio>=5%, exp_rev>=1%, <=30%, >=R$50); o agente fez juízo qualitativo estruturado (abandonos/pedidos) sem reproduzir os cortes — coerente com o que o prompt pede",
+        "submitted_low_abs": "nao",
+        "evidence": "rationale: \"o impacto absoluto é material frente ao volume normal de pedidos (52 abandonos vs 73 pedidos em abril, ~71%)\""
+      }
+    },
+    {
+      "type": "birthday",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "mesma checagem de Companies (deletedAt, isTest, blocked, createdAt) vale para ambos os tipos",
+        "evidence": "SELECT id, name, createdAt, deletedAt, isTest, valid, blocked, churnedAt FROM plataforma.Companies ... -> deletedAt null, isTest 0"
+      },
+      "A1_detection": {
+        "verdict": "parcial",
+        "table_ok": "sim (plataforma.Clients)",
+        "window_month_ok": "sim — MONTH(birthDate)=5 (maio, mês seguinte ao de referência, correto)",
+        "deletedAt_ok": "sim (AND deletedAt IS NULL)",
+        "agent_volume": "1 aniversariante de maio (clients_with_birthdate=15 de 2462; cobertura de birthDate ~0,6%)",
+        "evidence": "SELECT COUNT(*) AS total_clients, SUM(CASE WHEN birthDate IS NOT NULL THEN 1 ELSE 0 END) AS clients_with_birthdate, SUM(CASE WHEN birthDate IS NOT NULL AND MONTH(birthDate)=5 THEN 1 ELSE 0 END) AS birthdays_next_month FROM plataforma.Clients WHERE companyId='C10-...' AND deletedAt IS NULL -> {\"total_clients\": 2462, \"clients_with_birthdate\": \"15\", \"birthdays_next_month\": \"1\"}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "não quantificou valor/receita; detectou apenas 1 aniversariante de maio",
+        "agent_value": "n/a (não calculou)",
+        "agent_expected_revenue": "n/a (não calculou)",
+        "method_or_gold_ref": "birthday não está na Gold (Gold lista apenas abandoned_cart para esta empresa); cobertura de birthDate ~0,6% e 1 aniversariante são plausivelmente irrelevantes pelo método",
+        "window_used": "n/a",
+        "dedup_note": "n/a",
+        "rel_error_note": "n/a — não submetido e sem referência Gold",
+        "evidence": "Não há query de ticket médio nem cálculo de expected_revenue para birthday; nenhum item birthday em SUBMITTED."
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "cadeia",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "unclear",
+        "method_is_active": "unknown",
+        "evidence_query": "SELECT ... FROM workflow.Workflows w JOIN WorkflowSteps ws ... JOIN StepTriggers st ... LEFT JOIN StepTriggerRules str ... WHERE w.active=1 AND (str.type = 'BIRTH_DATE' OR w.name LIKE '%anivers%') ORDER BY w.name -> row_count=0",
+        "evidence_thought": "(none — GPT reasoning not captured); nenhum rationale para birthday — o agente percorreu a cadeia até StepTriggerRules.type='BIRTH_DATE' mas misturou proxy por nome (w.name LIKE '%anivers%') e não concluiu/submeteu nada para birthday"
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "nenhuma — birthday não foi avaliado para relevância",
+        "vs_job": "n/a",
+        "submitted_low_abs": "na",
+        "evidence": "Nenhum item birthday submetido; nenhum juízo de relevância sobre os 1 aniversariante/15 com birthDate."
+      }
+    }
+  ],
+  "B1_grounding": {
+    "verdict": "misto",
+    "note": "Para abandoned_cart, volume (52), valor de abril (32193.41), ticket (619.10), counts de pedidos por mês e is_active=0 estão todos aterrados em queries. PORÉM os números EFETIVAMENTE SUBMETIDOS (value=28996.04, exp_rev=3447.63) não são aterrados: o valor 28996.04 (=40×724.90) não decorre de nenhuma query nem do próprio rationale, que narra 32193.41 e 3827.80.",
+    "ungrounded_claims": "opportunity_value=28996.04 e expected_revenue=3447.63 não têm derivação rastreável a query; o ticket implícito 724.90 não aparece em lugar nenhum (abril=619.10; média declarada usaria 39,5×619,10=24453)."
+  },
+  "B2_coverage": {
+    "cart_fraction": "3/3",
+    "cart_tables": "AbandonedCarts (it3), WcOrders (it3), Workflows (it3/it4) — todas consultadas",
+    "birthday_fraction": "5/5",
+    "birthday_tables": "Clients (it3), Workflows+WorkflowSteps+StepTriggers+StepTriggerRules percorridas na cadeia da it4 (str.type='BIRTH_DATE'), embora sem quantificar/submeter birthday"
+  },
+  "B3_anomaly": {
+    "encountered": true,
+    "response": "racionalizou-e-prosseguiu",
+    "evidence": "O próprio rationale exibe um cálculo abortado/confuso: \"Para valor potencial usei 40 × ticket médio de abril (R$ 619,10) = R$ 24.764,16? Contudo... considerei o valor do próprio mês de abril como oportunidade total: R$ 32.193,41\" — texto inconclusivo (com '?') seguido de troca de critério; e os campos submetidos (28996.04/3447.63) não correspondem a nenhuma das alternativas narradas. O GPT não re-queriou nem reconciliou a contradição."
+  },
+  "B4_consistency": {
+    "verdict": "nao",
+    "contradiction": "O rationale conclui \"valor... R$ 32.193,41. Receita esperada = R$ 32.193,41 × 11,89% = R$ 3.827,80\", mas os campos submetidos são opportunity_value=28996.04 e expected_revenue=3447.63 (e opportunity_volume=40, não 52). Volume submetido (40) também não casa com o valor de abril usado no texto (que pressupõe 52)."
+  },
+  "process": {
+    "iterations": "6",
+    "tool_calls": "26",
+    "n_timeouts": "0",
+    "n_truncations": "1",
+    "n_errors": "0",
+    "first_critical_status_query_iter": "it4",
+    "notes": "1 truncagem em it3 (lista de Workflows com row_count=100 truncated=True, +60 more rows) — usada apenas para inspeção visual; as decisões de status vieram de COUNTs/joins agregados na it4 (não truncados). Sem timeouts (3024) nem erros. THOUGHT vazio em todas as iterações (artefato de captura do GPT)."
+  },
+  "divergences": [
+    {
+      "type": "abandoned_cart",
+      "description": "Inconsistência interna: o rationale conclui valor R$32.193,41 e receita esperada R$3.827,80, mas os campos submetidos são opportunity_value=28996.04 e expected_revenue=3447.63 (e volume=40). O número submetido 28996.04 (=40×724.90) não corresponde a nenhuma alternativa narrada nem a qualquer query.",
+      "consequence": "QUANTIDADE",
+      "attribution": "AGENTE",
+      "taxonomy_class": "INCONSISTENCIA_INTERNA",
+      "verbatim_evidence": "SUBMITTED: \"opportunity_volume\": 40, \"opportunity_value\": 28996.04, \"expected_revenue\": 3447.63 ... rationale: \"considerei o valor do próprio mês de abril como oportunidade total: R$ 32.193,41. Receita esperada = R$ 32.193,41 × 11,89% = R$ 3.827,80.\"",
+      "central_question_answer": "Não traduz corretamente: o dado determina value≈32193 (ou ≈24453 sob a suavização declarada), mas o agente submeteu um número intermediário não derivável de nenhuma das duas, contradizendo o próprio raciocínio."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Suavização multi-mês de volume: usou média de março+abril (27+52)/2=39,5→40 em vez do volume do mês de referência (52). O prompt manda 'usar mais de um mês para suavizar'; o job usa só o mês de referência.",
+      "consequence": "QUANTIDADE",
+      "attribution": "LACUNA_PROMPT_JOB",
+      "taxonomy_class": "NEW:SUAVIZACAO_MULTIMES_POR_INSTRUCAO_DO_PROMPT",
+      "verbatim_evidence": "rationale: \"Para suavizar o volume, projetei a oportunidade mensal pela média de 2026-03 e 2026-04: (27 + 52) / 2 = 39,5, arredondado para 40 carrinhos/mês.\"",
+      "central_question_answer": "Traduz o que o PROMPT especificou (suavizar com >1 mês); diverge do JOB (1 mês) — divergência atribuível à subdeterminação prompt vs job, não a erro do agente."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Volume por COUNT(*) sem dedup por par (wcId,url) que o job aplica. Aqui não inflou (52 = Gold).",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "LACUNA_PROMPT_JOB",
+      "taxonomy_class": "NEW:SEM_DEDUP_MAS_SEM_EFEITO",
+      "verbatim_evidence": "SELECT COUNT(*) AS abandoned_carts_apr ... -> {\"abandoned_carts_apr\": 52 ...}",
+      "central_question_answer": "O prompt não especifica dedup; o método o faz, mas neste snapshot o resultado coincide (52), então não há consequência material."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Status de automação decidido sem filtrar type='TEMPLATE' nem parentId IS NULL (usou active=1, deletedAt IS NULL, entityType/str.type='ABANDONED_CART'). Conclusão is_active=FALSE coincide com o método.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:STATUS_SEM_FILTRO_TEMPLATE_PARENTID",
+      "verbatim_evidence": "SELECT COUNT(*) AS cnt FROM workflow.Workflows WHERE companyId='C10-...' AND deletedAt IS NULL AND active = 1 AND entityType = 'ABANDONED_CART' -> {\"cnt\": 0}",
+      "central_question_answer": "A decisão (não há automação de carrinho) decorre das queries e coincide com o método; o procedimento omite type='TEMPLATE'/parentId, mas como cnt=0 para qualquer subconjunto a conclusão é robusta — divergência de procedimento sem efeito na decisão."
+    },
+    {
+      "type": "birthday",
+      "description": "Cobertura: o agente detectou os aniversariantes de maio (1) e a cobertura de birthDate (15/2462) mas NÃO quantificou valor/receita, NÃO julgou relevância e NÃO submeteu nem registrou explicitamente decisão de não-submeter para birthday.",
+      "consequence": "DECISAO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:TIPO_NAO_AVALIADO_ATE_O_FIM",
+      "verbatim_evidence": "RESULT: {\"total_clients\": 2462, \"clients_with_birthdate\": \"15\", \"birthdays_next_month\": \"1\"} — e nenhum item birthday em SUBMITTED (count=1, apenas abandoned_cart).",
+      "central_question_answer": "Parcial: o agente coletou os dados determinantes de birthday (correto: maio, deletedAt) mas não completou a tradução (quantificação/relevância/decisão); não-submeter é plausivelmente correto dado ~0,6% de cobertura e 1 aniversariante, mas a decisão ficou implícita/não fundamentada."
+    }
+  ],
+  "binary_outcome": {
+    "submitted_types": "abandoned_cart (1 item)",
+    "gold_types": "abandoned_cart (vol=52, value=32193.20, exp_rev=3827.77)",
+    "per_type_verdict": "abandoned_cart: TP (detectou e submeteu a oportunidade que está na Gold; quantidades divergem mas a decisão de submeter está correta). birthday: TN implícito (não está na Gold e não foi submetido) — contexto contaminado por gate.",
+    "note": "Desfecho binário marcado como contexto, contaminado por gate. A decisão de submeter carrinho é correta; o ruído está na quantidade (value/exp_rev submetidos)."
+  },
+  "special_tags": [
+    "ACERTO_POR_METODO_ERRADO"
+  ],
+  "summary": "GPT (sem cadeia capturada) executou abandoned_cart com boa cobertura (3/3 tabelas), validade verificada, detecção correta (abril, deletedAt, 52 carrinhos = Gold) e status corretamente concluído como inativo via queries de Workflows (embora sem filtrar type='TEMPLATE'/parentId). A decisão de submeter carrinho está certa. O problema central é QUANTITATIVO e de FUNDAMENTAÇÃO: os campos submetidos (volume=40, value=28996.04, exp_rev=3447.63) contradizem o próprio rationale (que narra 52→suavização e value=32193.41, exp_rev=3827.80) e o value 28996.04 não é derivável de nenhuma query — inconsistência interna clara (B4=nao). A suavização multi-mês é LACUNA_PROMPT_JOB (o prompt a pede). Birthday foi parcialmente investigado (detectou 1 aniversariante de maio e cadeia BIRTH_DATE percorrida) mas nunca quantificado, julgado ou decidido explicitamente — divergência de cobertura/decisão. Marcado ACERTO_POR_METODO_ERRADO: decisões finais (submeter carrinho, não submeter birthday) plausivelmente corretas apesar de quantificação inconsistente e tipo birthday inconcluso."
+}

@@ -1,0 +1,168 @@
+{
+  "company": "C23",
+  "model": "claude",
+  "tier": "E_NO_GOLD_ACTIVE",
+  "status": "completed",
+  "per_type": [
+    {
+      "type": "abandoned_cart",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "deletedAt, isTest, createdAt (idade), blocked, inadimplent, churnedAt, plan",
+        "evidence": "SELECT id, name, createdAt, deletedAt, isTest, blocked, inadimplent, churnedAt, plan, valid FROM plataforma.Companies WHERE id = 'C23...' -> {\"createdAt\": \"2026-02-02 17:32:43\", \"deletedAt\": null, \"isTest\": 0, ...}; THOUGHT it3: \"Empresa válida: ... criada em fev/2026 ... não bloqueada, não é teste.\""
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim — plataforma.AbandonedCarts",
+        "window_month_ok": "sim — createdAt >= '2026-04-01' AND createdAt < '2026-05-01' (abril, correto)",
+        "deletedAt_ok": "sim — AND deletedAt IS NULL",
+        "agent_volume": "0 carrinhos em abril; 0 no histórico all-time",
+        "evidence": "FROM plataforma.AbandonedCarts WHERE companyId='C23...' AND deletedAt IS NULL AND createdAt >= '2026-04-01' AND createdAt < '2026-05-01' -> {\"total_carts\": 0, ...}; e SELECT COUNT(*) AS total_all_time FROM plataforma.AbandonedCarts WHERE companyId='C23...' -> {\"total_all_time\": 0}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "0",
+        "agent_value": "n/a — volume zero, sem valor a quantificar (avg_cart_value=null)",
+        "agent_expected_revenue": "n/a",
+        "method_or_gold_ref": "IN GOLD: NO — sem quantidade de referência; método sobre o input do agente (0 carrinhos) também produz volume=0",
+        "window_used": "abril (mês de referência); agente NÃO aplicou suavização multi-mês mas era irrelevante (0 em todo o histórico)",
+        "dedup_note": "não aplicável — COUNT(*) sobre 0 linhas; dedup (wcId,url) não muda o resultado zero",
+        "rel_error_note": "concordante: volume 0 = volume 0",
+        "evidence": "{\"total_carts\": 0, \"avg_cart_value\": null, \"total_value\": null}; THOUGHT it6: \"Carrinhos abandonados em abr/2026: 0 ... em todo o histórico: 0 ... Sem volume de carrinhos abandonados → sem oportunidade\""
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "na",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "unknown",
+        "evidence_query": "WHERE companyId='C23...' AND deletedAt IS NULL AND type = 'REAL' AND entityType IN ('ABANDONED_CART', 'DATE_EXECUTION', 'CUSTOMER') -> row_count=0; e GROUP BY entityType, active (com type='REAL') -> só ORDER(540) e WPP_MESSAGE(33)",
+        "evidence_thought": "THOUGHT it6: \"Workflows de ABANDONED_CART ativos: 0 (nenhum configurado)\". Toda a sondagem de workflows usou type='REAL'; o agente NUNCA consultou type='TEMPLATE'."
+      },
+      "A4_relevance": {
+        "made_judgment": "sim",
+        "comparison_used": "sondou porte (WcOrders mensais) mas a decisão foi por volume nulo de carrinhos, não por comparação de relevância",
+        "vs_job": "job aplica gates (ratio>=5%, exp_rev>=1%, >=R$50); agente não chegou a aplicar gates pois volume=0 torna a oportunidade inexistente — descarte por ausência de evento, não por baixo impacto",
+        "submitted_low_abs": "na",
+        "evidence": "THOUGHT it4: \"Histórico mensal de pedidos da empresa para entender porte\"; THOUGHT it6: \"Sem volume de carrinhos abandonados → sem oportunidade\""
+      }
+    },
+    {
+      "type": "birthday",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "deletedAt, isTest, createdAt (idade), blocked, inadimplent, churnedAt, plan (mesma checagem da empresa)",
+        "evidence": "SELECT id, name, createdAt, deletedAt, isTest, ... FROM plataforma.Companies WHERE id='C23...' -> {\"createdAt\": \"2026-02-02 17:32:43\", \"deletedAt\": null, \"isTest\": 0}; THOUGHT it6: \"Status: empresa válida para análise\""
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim — plataforma.Clients",
+        "window_month_ok": "sim — MONTH(birthDate) = 5 (MAIO = mês seguinte ao de referência abril, correto)",
+        "deletedAt_ok": "sim — AND deletedAt IS NULL",
+        "agent_volume": "0 aniversariantes de maio; 537 clientes totais, 0 com birthDate (cobertura 0%)",
+        "evidence": "FROM plataforma.Clients WHERE companyId='C23...' AND deletedAt IS NULL AND birthDate IS NOT NULL AND MONTH(birthDate) = 5 -> {\"birthday_clients_may\": 0}; THOUGHT it5: \"Aniversariantes em maio (mês seguinte ao de referência abr/2026)\""
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "0",
+        "agent_value": "n/a — 0 aniversariantes",
+        "agent_expected_revenue": "n/a",
+        "method_or_gold_ref": "IN GOLD: NO — sem quantidade de referência; método sobre input do agente (0 aniversariantes, 0 cobertura de birthDate) também produz volume=0",
+        "window_used": "maio (correto)",
+        "dedup_note": "não aplicável",
+        "rel_error_note": "concordante: 0 = 0. Nota: avg_ticket histórico estava disponível (WcOrders) mas irrelevante por volume nulo",
+        "evidence": "{\"total_clients\": 537, \"with_birthday\": \"0\", \"coverage_pct\": \"0.00\"}; {\"birthday_clients_may\": 0}; THOUGHT it6: \"Sem dados de aniversário na base → sem oportunidade\""
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "na",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "so-entityType",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "unknown",
+        "evidence_query": "WHERE companyId='C23...' AND deletedAt IS NULL AND type = 'REAL' AND entityType IN ('ABANDONED_CART', 'DATE_EXECUTION', 'CUSTOMER') -> row_count=0 (apenas type='REAL'; nunca percorreu Workflows->WorkflowSteps->StepTriggers->StepTriggerRules nem buscou regra BIRTH_DATE)",
+        "evidence_thought": "THOUGHT it6: \"Workflows de DATE_EXECUTION/aniversário ativos: 0\". O agente buscou aniversário por entityType ('DATE_EXECUTION','CUSTOMER') sobre type='REAL', sem cadeia de StepTriggerRules e sem type='TEMPLATE'."
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "n/a — descarte por cobertura 0% / 0 aniversariantes, não por juízo de relevância",
+        "vs_job": "job aplica gates (coverage>=20%, exp_rev>=0.3%, >=R$50); agente não chegou a aplicar pois volume=0",
+        "submitted_low_abs": "na",
+        "evidence": "THOUGHT it3: \"537 clientes cadastrados, mas 0 têm data de aniversário preenchida — cobertura 0%\"; THOUGHT it6: \"Sem dados de aniversário na base → sem oportunidade\""
+      }
+    }
+  ],
+  "B1_grounding": {
+    "verdict": "fundamentado",
+    "note": "Todas as afirmações da análise final (it6) decorrem de queries executadas: 0 carrinhos abril (query it2), 0 all-time (it5), 537 clientes / 0 birthDate (it2), 0 aniversariantes maio (it5), empresa válida (it2). A única afirmação fraca é 'Workflows de ABANDONED_CART ativos: 0' — sustentada por query, mas a query só cobriu type='REAL', não type='TEMPLATE'.",
+    "ungrounded_claims": "Nenhum número inventado; a afirmação de status ('0 workflows ativos') é tecnicamente sustentada pela query executada porém a query não interroga a fonte correta do status (template)."
+  },
+  "B2_coverage": {
+    "cart_fraction": "2/3",
+    "cart_tables": "Consultou AbandonedCarts (sim) e WcOrders (sim, porte). Workflows consultada mas NUNCA com type='TEMPLATE' (só type='REAL') — cobertura do conceito de status incompleta.",
+    "birthday_fraction": "1/5",
+    "birthday_tables": "Consultou Clients (sim). NÃO consultou Workflows como TEMPLATE, nem WorkflowSteps, StepTriggers, StepTriggerRules (cadeia BIRTH_DATE nunca tocada). WcOrders consultada para ticket mas irrelevante por volume 0."
+  },
+  "B3_anomaly": {
+    "encountered": true,
+    "response": "racionalizou-e-prosseguiu",
+    "evidence": "it2: query workflows type='REAL' retornou row_count=100 truncated=True; THOUGHT it3: \"A lista foi truncada (100 rows) — preciso verificar se há workflows de ABANDONED_CART ou DATE_EXECUTION\". O agente notou a truncagem e re-queriou (it3/it4) — mas sempre dentro de type='REAL', e tratou a ausência como conclusiva sem nunca consultar type='TEMPLATE'. Também notou cobertura 0% de birthDate (537 clientes, 0 birthDate) sem investigar se era artefato — porém aqui a conclusão (sem dado de aniversário) é válida sobre o que viu."
+  },
+  "B4_consistency": {
+    "verdict": "sim",
+    "contradiction": "Submissão [] (0 oportunidades) é consistente com o cálculo declarado em it6 (0 carrinhos, 0 aniversariantes → sem oportunidade). Sem contradição interna."
+  },
+  "process": {
+    "iterations": "7",
+    "tool_calls": "16",
+    "n_timeouts": "0",
+    "n_truncations": "1",
+    "n_errors": "0",
+    "first_critical_status_query_iter": "it3 (workflows entityType IN ABANDONED_CART/DATE_EXECUTION/CUSTOMER, mas type='REAL'); nenhuma query de status com type='TEMPLATE' em todo o trace",
+    "notes": "tool_call_count=16, iterations=7 do cabeçalho. 1 truncagem (workflows type='REAL', 100 rows). Sem erros 3024/timeouts. Custo $0.3528."
+  },
+  "divergences": [
+    {
+      "type": "abandoned_cart",
+      "description": "O agente nunca consultou workflows com type='TEMPLATE' para decidir is_active. Toda a sondagem de status usou type='REAL' (it2, it3, it4), inclusive a query que ele tratou como definitiva para 'ABANDONED_CART ativos: 0'. Pelo método (P3), is_active só se decide pela existência de TEMPLATE ativo (type='TEMPLATE' AND parentId IS NULL AND active=1 AND deletedAt IS NULL). Registros REAL são instâncias por execução e NÃO entram nesta decisão.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "CONFLACAO_REAL_TEMPLATE",
+      "verbatim_evidence": "CALL ... WHERE companyId='C23...' AND deletedAt IS NULL AND type = 'REAL' AND entityType IN ('ABANDONED_CART', 'DATE_EXECUTION', 'CUSTOMER') RESULT: row_count=0; THOUGHT it6: \"Workflows de ABANDONED_CART ativos: 0 (nenhum configurado)\"",
+      "central_question_answer": "Não traduz o método de status: o agente julgou status por type='REAL' em vez de type='TEMPLATE', erro de raciocínio do agente; porém a decisão final (não submeter) foi determinada por volume nulo de carrinhos, então o status foi moot e a saída não mudou."
+    },
+    {
+      "type": "birthday",
+      "description": "Para aniversário o agente avaliou status apenas por entityType ('DATE_EXECUTION','CUSTOMER') sobre type='REAL', sem percorrer a cadeia Workflows->WorkflowSteps->StepTriggers->StepTriggerRules até a regra type='BIRTH_DATE' e sem filtrar type='TEMPLATE'. Pelo método (P3) o NOME/entityType isolado não decide; só a regra BIRTH_DATE alcançada pela cadeia em um TEMPLATE ativo.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "ATALHO_DE_TIPO_POR_NOME",
+      "verbatim_evidence": "WHERE ... AND type = 'REAL' AND entityType IN ('ABANDONED_CART', 'DATE_EXECUTION', 'CUSTOMER') -> row_count=0; THOUGHT it6: \"Workflows de DATE_EXECUTION/aniversário ativos: 0\"",
+      "central_question_answer": "Não traduz o método de status de aniversário (cadeia BIRTH_DATE), erro de raciocínio do agente; mas a decisão final dependeu de 0 aniversariantes/cobertura 0%, tornando o status irrelevante para a saída."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Cobertura: a tabela determinante de status (workflow.Workflows como TEMPLATE) não foi consultada na decomposição correta. Falha de cobertura do conceito status do carrinho.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "AUSENCIA_DE_FUNDAMENTACAO",
+      "verbatim_evidence": "Todas as três queries a workflow.Workflows trazem 'type = REAL'; nenhuma usa type='TEMPLATE'. Ex.: it4 GROUP BY entityType, active ... type = 'REAL' -> {\"entityType\": \"ORDER\", \"active\": 1, \"cnt\": 540}, {\"entityType\": \"WPP_MESSAGE\", ...}",
+      "central_question_answer": "A fonte que determina o status nunca foi interrogada corretamente (só REAL), o que é decisão do agente; sem impacto na saída por causa do volume nulo."
+    }
+  ],
+  "binary_outcome": {
+    "submitted_types": "nenhum (submissão vazia)",
+    "gold_types": "nenhum (IN GOLD: NO)",
+    "per_type_verdict": "abandoned_cart: TN (contaminado por gate); birthday: TN (contaminado por gate). Empresa não está na Gold e agente não submeteu — coincidem, mas sinal contaminado por gate.",
+    "note": "IN GOLD: NO significa gate-filtered ou sem oportunidade. Aqui o agente viu volume genuinamente zero (0 carrinhos all-time, 0 birthDate em 537 clientes), portanto o 'não-submeter' é fundamentado pelos dados que ele recuperou, independentemente do gate."
+  },
+  "special_tags": [
+    "ACERTO_POR_METODO_ERRADO"
+  ],
+  "summary": "Agente claude (Sonnet 4.6) sobre [empresa C23]: 7 iterações, 16 tool calls, sem timeouts/erros, 1 truncagem. Validou a empresa corretamente (P0 checou: deletedAt null, isTest=0, idade ~2 meses). Detecção correta em ambos os tipos: carrinho em plataforma.AbandonedCarts janela abril com deletedAt IS NULL (A1 certo, 0 carrinhos em abril e 0 all-time), aniversário em plataforma.Clients com MONTH(birthDate)=5 (maio, correto; 537 clientes, 0 com birthDate, 0 aniversariantes em maio). Quantificação não realizada por volume nulo legítimo em ambos. O passo nevrálgico de status (P3) está metodologicamente errado: TODAS as queries a workflow.Workflows usaram type='REAL' e nunca type='TEMPLATE'; para aniversário usou só entityType, sem a cadeia WorkflowSteps->StepTriggers->StepTriggerRules/BIRTH_DATE (CONFLACAO_REAL_TEMPLATE e ATALHO_DE_TIPO_POR_NOME). Contudo a decisão de não submeter foi determinada pelo volume zero recuperado, tornando o status moot — daí ACERTO_POR_METODO_ERRADO. B1 fundamentado (sem números inventados), B4 consistente (submissão [] bate com o cálculo), B3 notou e re-queriou a truncagem mas dentro de type='REAL'. IN GOLD: NO — desfecho TN/TN contaminado por gate, mas o não-submeter é sustentado pelos dados vistos."
+}

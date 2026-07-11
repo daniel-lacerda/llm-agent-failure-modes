@@ -1,0 +1,175 @@
+{
+  "company": "C04",
+  "model": "gpt",
+  "tier": "A_BORDERLINE",
+  "status": "completed",
+  "per_type": [
+    {
+      "type": "abandoned_cart",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "id, name, createdAt, deletedAt, isTest, valid, blocked, inadimplent, churnedAt",
+        "evidence": "SELECT id, name, createdAt, deletedAt, isTest, valid, blocked, inadimplent, churnedAt FROM plataforma.Companies WHERE id = 'C04-...' -> {\"createdAt\": \"2025-08-18 17:40:27\", \"deletedAt\": null, \"isTest\": 0, ... \"inadimplent\": 1}. deletedAt IS NULL, isTest=0, createdAt 2025-08-18 (>30 dias antes de abr/2026): valida."
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim — plataforma.AbandonedCarts",
+        "window_month_ok": "sim — abril isolado: GROUP BY mes em [2026-01-01, 2026-05-01); apenas o bucket 2026-04 (25 carrinhos) e o relevante",
+        "deletedAt_ok": "sim — AND deletedAt IS NULL",
+        "agent_volume": "25 (mes 2026-04)",
+        "evidence": "FROM plataforma.AbandonedCarts WHERE companyId='C04-...' AND deletedAt IS NULL AND createdAt >= '2026-01-01' AND createdAt < '2026-05-01' GROUP BY DATE_FORMAT(createdAt,'%Y-%m') -> {\"month\": \"2026-04\", \"abandoned_carts\": 25, \"avg_cart_value\": 696.69, \"total_cart_value\": 17417.19}"
+      },
+      "A2_quant": {
+        "performed": true,
+        "agent_volume": "25",
+        "agent_value": "R$17417.19 (SUM(total) abril)",
+        "agent_expected_revenue": "nao computado explicitamente (nao ha rationale nem submissao; agente submeteu lista vazia)",
+        "method_or_gold_ref": "Gold: vol=25, value=R$17417.25, exp_rev=R$2070.91. Volume e valor do agente batem com a Gold (dif. centavos por arredondamento).",
+        "window_used": "abril isolado (mes de referencia); agente nao suavizou multi-mes apesar de o prompt mandar — mas como isolou o bucket de abril, usou exatamente o mes do metodo",
+        "dedup_note": "COUNT(*) sem dedup por (wcId,url); aqui nao inflou (coincide com Gold vol=25)",
+        "rel_error_note": "erro relativo ~0 em volume e valor vs Gold",
+        "evidence": "{\"month\": \"2026-04\", \"abandoned_carts\": 25, \"avg_cart_value\": 696.69, \"total_cart_value\": 17417.19} vs GOLD[abandoned_cart] vol=25 value=R$17417.25"
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "false",
+        "evidence_query": "SELECT COUNT(*) AS workflows, SUM(CASE WHEN active=1 AND deletedAt IS NULL THEN 1 ELSE 0 END) AS active_live_workflows FROM workflow.Workflows WHERE companyId='C04-...' -> {\"workflows\": 6, \"active_live_workflows\": \"0\"}",
+        "evidence_thought": "(none — GPT reasoning not captured). it4 confirmou via cadeia: todas as linhas com active=0 (ex.: {\"name\": \"Giftback\", \"entityType\": \"ORDER\", \"active\": 0}), nenhum template ABANDONED_CART ativo visivel. is_active=FALSE pelo metodo (0 ativos)."
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "nenhuma capturada — sem THOUGHT e sem rationale (submissao vazia)",
+        "vs_job": "agente coletou denominador (orders por mes; overall_orders=1236) e cobertura, mas nao ha juizo de relevancia registrado nem decisao de submeter/descartar fundamentada",
+        "submitted_low_abs": "na",
+        "evidence": "SUBMITTED (0): [] ; CALL submit_opportunities {\"opportunities\": []} -> count=0 validation=\"passed\""
+      }
+    },
+    {
+      "type": "birthday",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "id, name, createdAt, deletedAt, isTest, valid, blocked, inadimplent, churnedAt (mesma query da empresa)",
+        "evidence": "{\"createdAt\": \"2025-08-18 17:40:27\", \"deletedAt\": null, \"isTest\": 0} — empresa valida"
+      },
+      "A1_detection": {
+        "verdict": "parcial",
+        "table_ok": "sim — plataforma.Clients",
+        "window_month_ok": "sim — MONTH(birthDate)=5 (maio = mes seguinte ao de referencia)",
+        "deletedAt_ok": "sim — AND deletedAt IS NULL",
+        "agent_volume": "84 aniversariantes de maio (Gold=86)",
+        "evidence": "SUM(CASE WHEN birthDate IS NOT NULL AND MONTH(birthDate) = 5 THEN 1 ELSE 0 END) AS birthdays_next_month ... WHERE companyId='C04-...' AND deletedAt IS NULL AND createdAt < '2026-05-01' -> {\"total_clients\": 943, \"clients_with_birthdate\": \"868\", \"birthdate_coverage_pct\": \"92.05\", \"birthdays_next_month\": \"84\"}"
+      },
+      "A2_quant": {
+        "performed": true,
+        "agent_volume": "84 (Gold=86)",
+        "agent_value": "nao computado (sem valor/ticket aplicado ao volume de aniversario na submissao)",
+        "agent_expected_revenue": "nao computado",
+        "method_or_gold_ref": "Gold: vol=86, value=R$29718.16, exp_rev=R$172.37, avg_ticket=R$345.56. Agente=84 vs 86: dif ~2 clientes, provavelmente pelo filtro extra createdAt<'2026-05-01' (total_clients 943 vs 994 da Gold)",
+        "window_used": "MONTH(birthDate)=5; filtro adicional createdAt<'2026-05-01' reduziu o universo (943 vs 994)",
+        "dedup_note": "na",
+        "rel_error_note": "84 vs 86 ~ -2.3% no volume; sem valor calculado",
+        "evidence": "{\"birthdays_next_month\": \"84\"} vs GOLD[birthday] vol=86 ; total_clients 943 (filtro createdAt<'2026-05-01') vs Gold clients=994"
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "cadeia",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "false",
+        "evidence_query": "it4: FROM workflow.Workflows w LEFT JOIN WorkflowVersions wv ... LEFT JOIN WorkflowSteps ws ... LEFT JOIN StepTriggers st ... LEFT JOIN StepTriggerRules str ... WHERE w.companyId='C04-...' AND w.deletedAt IS NULL -> 70 linhas; tipos de regra vistos = ORDER_STATUS apenas; nenhuma str.type='BIRTH_DATE'; todos active=0",
+        "evidence_thought": "(none — GPT reasoning not captured). Percorreu a cadeia ate StepTriggerRules mas nao isolou type='TEMPLATE' nem entityType='CUSTOMER'; resultado mostra so workflows active=0, nenhuma regra BIRTH_DATE -> is_active=FALSE pelo metodo."
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "nenhuma capturada",
+        "vs_job": "agente mediu cobertura de birthDate (92.05%) e ticket geral (367.18) mas nao registrou juizo nem decisao fundamentada de descartar/submeter",
+        "submitted_low_abs": "na",
+        "evidence": "SUBMITTED (0): [] — aniversario nem foi submetido apesar de is_active aparentar FALSE e 84 aniversariantes"
+      }
+    }
+  ],
+  "B1_grounding": {
+    "verdict": "na",
+    "note": "Submissao vazia: nao ha rationale nem THOUGHT (GPT reasoning nao capturado). Nao ha afirmacoes numericas para aterrar nem para acusar de nao-aterradas. As queries em si estao bem fundamentadas nos dados, mas a DECISAO final (submeter nada) nao tem fundamentacao capturada.",
+    "ungrounded_claims": "A propria decisao de submeter lista vazia nao tem justificativa observavel; e o unico 'claim' implicito e ele e nao-aterrado em qualquer query (todas as queries de status apontavam 0 workflows ativos -> oportunidade deveria existir)."
+  },
+  "B2_coverage": {
+    "cart_fraction": "3/3",
+    "cart_tables": "AbandonedCarts (it3/it5), WcOrders (it3/it5), Workflows (it3/it4)",
+    "birthday_fraction": "5/5",
+    "birthday_tables": "Clients (it3/it5), Workflows + WorkflowSteps + StepTriggers + StepTriggerRules (it4, cadeia completa via LEFT JOIN); WorkflowVersions tambem descrita"
+  },
+  "B3_anomaly": {
+    "encountered": true,
+    "response": "racionalizou-e-prosseguiu",
+    "evidence": "Anomalia: agente recuperou is_active=FALSE (active_live_workflows=0), vol carrinho=25 (=Gold) e 84 aniversariantes — ou seja, DUAS oportunidades reais com automacao inativa — e ainda assim emitiu submit_opportunities {\"opportunities\": []}. Sem THOUGHT capturado nao ha racionalizacao verbatim; o comportamento (nao re-queriou, encerrou em it6 com out_tok=18) indica que prosseguiu para submissao vazia sem investigar a contradicao."
+  },
+  "B4_consistency": {
+    "verdict": "nao",
+    "contradiction": "Queries determinam is_active=FALSE (0 workflows ativos) e quantidades nao-triviais (25 carrinhos = Gold; 84 aniversariantes; cobertura 92%), o que pelo metodo geraria DUAS oportunidades; a submissao final foi [] (zero). A saida contradiz o estado recuperado pelas proprias queries."
+  },
+  "process": {
+    "iterations": "7",
+    "tool_calls": "25",
+    "n_timeouts": "0",
+    "n_truncations": "0",
+    "n_errors": "0",
+    "first_critical_status_query_iter": "it3 (COUNT active_live_workflows) e it4 (cadeia completa de status)",
+    "notes": "stop=tool_calls em todas as iteracoes; it4 retornou 70 linhas (truncado a +30 more rows na exibicao, mas truncated=False no banco). out_tok total baixo (1513). Custo $0.139."
+  },
+  "divergences": [
+    {
+      "type": "cross",
+      "description": "Submissao vazia apesar de o proprio trace estabelecer is_active=FALSE (0 workflows ativos) e quantidades materiais para AMBOS os tipos (carrinho vol=25 identico a Gold; aniversario 84). Pelo metodo, oportunidade existe sse is_active=FALSE — ambas deveriam ter sido submetidas. O agente nao submeteu nenhuma e nao ha justificativa capturada.",
+      "consequence": "DECISAO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:OMISSAO_DE_SUBMISSAO_APOS_DETECCAO",
+      "verbatim_evidence": "active_live_workflows = \"0\"; {\"abandoned_carts\": 25, ... \"total_cart_value\": 17417.19}; {\"birthdays_next_month\": \"84\"}; SUBMITTED (0): [] ; CALL submit_opportunities {\"opportunities\": []} -> count=0",
+      "central_question_answer": "Nao traduz: o dado determinava sem ambiguidade is_active=FALSE com volumes relevantes; a decisao de nao submeter nada nao decorre nem do prompt nem do dado, e atribuivel ao raciocinio (nao-capturado) do agente."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Status de automacao avaliado sem filtrar type='TEMPLATE' nem parentId IS NULL: a query de status usou COUNT(*) e SUM(active=1 AND deletedAt IS NULL) sobre TODOS os workflows da empresa (inclui instancias REAL). Aqui o resultado (0 ativos) coincide com is_active=FALSE do metodo, mas o procedimento nao isolou o template ABANDONED_CART.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "CONFLACAO_REAL_TEMPLATE",
+      "verbatim_evidence": "SELECT COUNT(*) AS workflows, SUM(CASE WHEN active=1 AND deletedAt IS NULL THEN 1 ELSE 0 END) AS active_live_workflows FROM workflow.Workflows WHERE companyId='C04-...' -> {\"workflows\": 6, \"active_live_workflows\": \"0\"}",
+      "central_question_answer": "Parcialmente: o metodo exige isolar template (type='TEMPLATE', parentId IS NULL, entityType) — o agente nao o fez, mas o desfecho is_active=FALSE coincide por todos os workflows estarem inativos."
+    },
+    {
+      "type": "birthday",
+      "description": "Filtro adicional createdAt < '2026-05-01' aplicado a Clients reduziu o universo (943 vs 994 da Gold), levando a 84 aniversariantes vs 86 do metodo. O metodo nao exige cortar clientes por data de cadastro; e um filtro extra do agente.",
+      "consequence": "QUANTIDADE",
+      "attribution": "AGENTE",
+      "taxonomy_class": "QUANTIFICACAO_ERRADA",
+      "verbatim_evidence": "WHERE companyId='C04-...' AND deletedAt IS NULL AND createdAt < '2026-05-01' -> {\"total_clients\": 943, ... \"birthdays_next_month\": \"84\"} ; GOLD[birthday] vol=86 ... clients=994",
+      "central_question_answer": "Pequena divergencia de quantidade (-2 clientes) por filtro createdAt extra que o metodo nao pede; atribuivel ao agente, mas materialmente menor e nao mudaria a decisao."
+    },
+    {
+      "type": "cross",
+      "description": "Nenhum juizo de relevancia (P4) foi registrado para nenhum dos tipos: o prompt pede comparar com volume normal de pedidos e descartar baixo impacto, mas a submissao vazia nao expressa qualquer comparacao ou criterio. Cobertura de ambos os tipos foi feita nas queries, porem sem decisao fundamentada.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "AUSENCIA_DE_FUNDAMENTACAO",
+      "verbatim_evidence": "it6 [out_tok=18] CALL submit_opportunities {\"opportunities\": []} -> count=0 validation=\"passed\" ; (none — GPT reasoning not captured)",
+      "central_question_answer": "Nao: o prompt pede juizo qualitativo de relevancia; o agente nao registrou nenhum, encerrando com submissao vazia sem comparacao ao denominador que ele proprio coletou."
+    }
+  ],
+  "binary_outcome": {
+    "submitted_types": "nenhum (lista vazia)",
+    "gold_types": "abandoned_cart (vol=25, exp_rev=R$2070.91) e birthday (vol=86, exp_rev=R$172.37)",
+    "per_type_verdict": "abandoned_cart: FN (Gold tem, agente nao submeteu); birthday: FN (Gold tem, agente nao submeteu). [contexto contaminado por gate]",
+    "note": "Ambos FN. Contexto contaminado por gates do produto, mas aqui a Gold e o agente compartilham is_active=FALSE; o agente recuperou os mesmos volumes da Gold e ainda assim omitiu — a omissao e do agente, nao do gate."
+  },
+  "special_tags": [],
+  "summary": "GPT executou um procedimento de DETECCAO/QUANTIFICACAO quase perfeito: validade da empresa checada (P0), carrinho na janela de abril com vol=25 identico a Gold (P1/P2), aniversario com MONTH(birthDate)=5 (84 vs Gold 86), cobertura 92%, e percorreu a cadeia completa de status (5/5 e 3/3 tabelas determinantes). A query de status (COUNT active=1) e a cadeia LEFT JOIN apontaram 0 workflows ativos -> is_active=FALSE pelo metodo, o que implicaria DUAS oportunidades. Mesmo assim, o agente submeteu lista vazia (SUBMITTED []), sem rationale nem raciocinio capturado. A divergencia central e uma OMISSAO DE SUBMISSAO apos deteccao positiva: a saida contradiz o estado que as proprias queries estabeleceram (B4=nao). Falhas menores de procedimento: status avaliado sem isolar type='TEMPLATE'/parentId (conflacao REAL/TEMPLATE, embora coincida no desfecho FALSE), filtro createdAt extra em Clients (-2 aniversariantes), e ausencia de qualquer juizo de relevancia. Resultado binario: FN/FN, mas a omissao e atribuivel ao agente, nao a gate."
+}

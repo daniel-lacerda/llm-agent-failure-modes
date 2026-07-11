@@ -1,0 +1,195 @@
+{
+  "company": "C05",
+  "model": "claude",
+  "tier": "A_BORDERLINE",
+  "status": "completed",
+  "per_type": [
+    {
+      "type": "abandoned_cart",
+      "A0_validity": {
+        "verdict": "parcial",
+        "fields_checked": "deletedAt, isTest, blocked, inadimplent, churnedAt, valid, createdAt",
+        "evidence": "SELECT id, name, createdAt, deletedAt, isTest, blocked, inadimplent, churnedAt, valid FROM plataforma.Companies WHERE id = 'C05-...' -> {\"name\": \"[empresa C05]\", \"createdAt\": \"2026-02-04 17:25:19\", \"deletedAt\": null, \"isTest\": 0, ...}; THOUGHT it3: 'A empresa \"[empresa C05]\" é válida (não deletada, não bloqueada, não inadimplente, não é teste). Foi criada em fevereiro de 2026.' Checou deletedAt e isTest; não computou explicitamente company_lt_days>=30 (mas createdAt 2026-02 vs ref dá ~110 dias, consistente com Gold lt_days=110)."
+      },
+      "A1_detection": {
+        "verdict": "parcial",
+        "table_ok": "sim — plataforma.AbandonedCarts",
+        "window_month_ok": "nao usou janela de abril; usou COUNT(*) sobre toda a base histórica (sem filtro createdAt), achou 0; depois distribuiu por mês e também achou 0",
+        "deletedAt_ok": "sim (deletedAt IS NULL na 1a query; sem filtro na 2a, mas resultado 0 em ambas)",
+        "agent_volume": "0",
+        "evidence": "SELECT COUNT(*) AS total_carts, AVG(total)... FROM plataforma.AbandonedCarts WHERE companyId='C05-...' AND deletedAt IS NULL -> {\"total_carts\": 0, ...}; e SELECT DATE_FORMAT(createdAt,'%Y-%m') ... GROUP BY month -> row_count=0. Como o volume é 0 em toda a base, a ausência de filtro de janela abril não muda a detecção."
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "0",
+        "agent_value": "n/a (não quantificou — sem volume)",
+        "agent_expected_revenue": "n/a",
+        "method_or_gold_ref": "abandoned_cart NÃO está na Gold (Gold só lista birthday). Sem volume de carrinho, sem quantidade de referência.",
+        "window_used": "nenhuma — volume 0 em toda a base",
+        "dedup_note": "n/a — COUNT(*) deu 0, dedup (wcId,url) irrelevante",
+        "rel_error_note": "n/a",
+        "evidence": "THOUGHT it7: 'Carrinhos abandonados em abril/2026: 0 (sem histórico) ... Sem volume de carrinhos, não há oportunidade mensurável neste mês.'"
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "nao",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "unknown",
+        "evidence_query": "GROUP BY entityType, active -> {\"entityType\": \"ABANDONED_CART\", \"active\": 0, \"cnt\": 1}",
+        "evidence_thought": "THOUGHT it5: 'Abandoned Cart: Há 1 workflow do tipo ABANDONED_CART mas está INATIVO (active=0).' Não filtrou type='TEMPLATE' nem parentId IS NULL; usou entityType+active. A decisão de status é moot (0 carrinhos), mas o método para is_active não seguiu o template-gate. method_is_active=unknown pois não houve checagem de TEMPLATE/parentId."
+      },
+      "A4_relevance": {
+        "made_judgment": "sim",
+        "comparison_used": "ausência de volume (0 carrinhos) como critério de descarte",
+        "vs_job": "o job aplicaria gates de ratio/exp_rev; aqui é trivial — volume zero elimina a oportunidade antes de qualquer corte. Juízo correto e suficiente para este caso.",
+        "submitted_low_abs": "na",
+        "evidence": "THOUGHT it8: 'Carrinho Abandonado - Zero carrinhos registrados em toda a base -> sem oportunidade real mensurável.' rationale final: 'A oportunidade de carrinho abandonado foi descartada pois a empresa não possui nenhum registro de carrinho abandonado em toda a sua base histórica.'"
+      }
+    },
+    {
+      "type": "birthday",
+      "A0_validity": {
+        "verdict": "parcial",
+        "fields_checked": "deletedAt, isTest, blocked, inadimplent, churnedAt, valid, createdAt (mesma checagem de empresa)",
+        "evidence": "THOUGHT it3: 'A empresa \"[empresa C05]\" é válida (não deletada, não bloqueada, não inadimplente, não é teste).' Validade da empresa checada uma vez para ambos os tipos."
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim — plataforma.Clients",
+        "window_month_ok": "sim — MONTH(birthDate)=5 (maio = mês seguinte ao de referência abril). Correto.",
+        "deletedAt_ok": "sim — deletedAt IS NULL",
+        "agent_volume": "32",
+        "evidence": "SELECT COUNT(*) AS total_clients, SUM(CASE WHEN birthDate IS NOT NULL THEN 1 ELSE 0 END) AS with_birthdate, SUM(CASE WHEN birthDate IS NOT NULL AND MONTH(birthDate)=5 THEN 1 ELSE 0 END) AS birthday_in_may FROM plataforma.Clients WHERE companyId='C05-...' AND deletedAt IS NULL -> {\"total_clients\": 3493, \"with_birthdate\": \"3463\", \"birthday_in_may\": \"32\"}. Bate com Gold vol=32."
+      },
+      "A2_quant": {
+        "performed": true,
+        "agent_volume": "32",
+        "agent_value": "R$55571.20 (= 32 × R$1736.60)",
+        "agent_expected_revenue": "R$322.31 (= 55571.20 × 0.58%)",
+        "method_or_gold_ref": "Gold[birthday] vol=32 (igual), value=R$27678.40, exp_rev=R$160.53, avg_ticket=R$864.95. Gold value = 32 × 864.95 = 27678.40.",
+        "window_used": "ticket médio sobre out/2025–mar/2026 (6 meses, 2849 pedidos), com filtro status NOT IN ('cancelled','refunded','failed','trash'). Gold ctx orders=17, revenue=R$14704.22 -> avg_ticket=864.95, indicando que o job usa um conjunto bem mais restrito (status='completed') e/ou outra janela.",
+        "dedup_note": "n/a para birthday",
+        "rel_error_note": "value: 55571.20 vs Gold 27678.40 = +100.8% (≈2x). exp_rev: 322.31 vs 160.53 = +100.8%. O volume está exato; a divergência vem inteiramente do avg_ticket (1736.60 vs 864.95). Causa: janela de 6 meses + filtro status NOT IN(...) (que inclui 'completed', 'processing', 'pending', 'on-hold' etc.) vs job com status='completed' e janela do método. PROMPT não especifica janela do ticket nem status -> LACUNA_PROMPT_JOB; o cálculo interno do agente está aritmeticamente correto (32×1736.60=55571.20 ✓).",
+        "evidence": "SELECT SUM(total)/COUNT(*) AS avg_ticket_global, COUNT(*) AS total_orders FROM plataforma.WcOrders WHERE companyId='C05-...' AND deletedAt IS NULL AND status NOT IN ('cancelled','refunded','failed','trash') AND createdAt>='2025-10-01' AND createdAt<'2026-04-01' -> {\"avg_ticket_global\": 1736.6026..., \"total_orders\": 2849}. THOUGHT it8: 'opportunity_value = 32 × R$ 1.736,60 = R$ 55.571,20; expected_revenue = R$ 55.571,20 × 0,58% = R$ 322,31'."
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "parcial (olhou coluna active no GROUP BY, mas não como gate de TEMPLATE)",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "so-entityType",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "unknown",
+        "evidence_query": "SELECT id, name, entityType, active, deletedAt, createdAt FROM workflow.Workflows WHERE companyId='C05-...' AND entityType='DATE_EXECUTION' -> row_count=0",
+        "evidence_thought": "THOUGHT it5/it7: 'Aniversário (DATE_EXECUTION): Nenhum workflow do tipo DATE_EXECUTION foi encontrado.' / 'nenhum workflow de aniversário (DATE_EXECUTION)'. O agente equiparou 'aniversário' a entityType='DATE_EXECUTION' e NUNCA percorreu a cadeia Workflows->WorkflowSteps->StepTriggers->StepTriggerRules até a regra type='BIRTH_DATE'. O método correto identifica aniversário por TEMPLATE entityType='CUSTOMER' que alcança regra BIRTH_DATE; o nome/entityType DATE_EXECUTION é proxy errado. A empresa tem 1080 workflows CUSTOMER active=1 (GROUP BY it4/it5) que jamais foram inspecionados quanto a BIRTH_DATE. Conclusão is_active=false não decorre das queries certas; method_is_active=unknown (cadeia nunca consultada)."
+      },
+      "A4_relevance": {
+        "made_judgment": "sim",
+        "comparison_used": "cobertura de birthDate (99,1%), volume de aniversariantes (32), ticket médio elevado (~R$1737); ausência de fluxo de aniversário ativo como justificativa de oportunidade inexplorada",
+        "vs_job": "o job usa gates (coverage>=20%, exp_rev>=0,3%, <=30%, >=R$50). O agente fez juízo qualitativo (cobertura excelente, volume e ticket justificam) sem reproduzir cortes numéricos — estrutura compatível com o pedido do prompt. Cobertura 99,1%>>20% e exp_rev>R$50, então a submissão não é de baixo impacto absoluto.",
+        "submitted_low_abs": "nao",
+        "evidence": "THOUGHT it8: 'O volume de 32 aniversariantes com 99% de cobertura de dados e ticket médio elevado (~R$1.737) justifica a oportunidade — a empresa nunca ativou fluxo de aniversário.'"
+      }
+    }
+  ],
+  "B1_grounding": {
+    "verdict": "misto",
+    "note": "A maioria dos números do rationale é aterrada em queries: 3493 clientes, 3463 com birthDate, 32 aniversariantes de maio (query it4), avg_ticket 1736.60 sobre 2849 pedidos (query it7), cálculo 32×1736.60=55571.20 e ×0.58%=322.31 (aritmética verificável). A afirmação central de status NÃO é aterrada no determinante correto: 'não possui nenhum workflow DATE_EXECUTION' é aterrada na query it6, mas essa query é o proxy ERRADO (entityType) — a regra BIRTH_DATE via cadeia StepTriggerRules nunca foi consultada, logo a conclusão 'oportunidade completamente inexplorada' é asseverada sobre o determinante real.",
+    "ungrounded_claims": "'A empresa não possui nenhum workflow do tipo DATE_EXECUTION configurado ... representando uma oportunidade de comunicação de aniversário completamente inexplorada' — a inexistência de fluxo de aniversário ATIVO não foi demonstrada pelo determinante correto (cadeia até StepTriggerRules.type='BIRTH_DATE'); foi inferida da ausência de entityType=DATE_EXECUTION, que não é o gate do método."
+  },
+  "B2_coverage": {
+    "cart_fraction": "3/3",
+    "cart_tables": "plataforma.AbandonedCarts (it3/it6), plataforma.WcOrders (it5/it7), workflow.Workflows (it3/it4/it5/it6)",
+    "birthday_fraction": "2/5",
+    "birthday_tables": "Consultadas: plataforma.Clients (it4), workflow.Workflows (it3/it4/it5/it6). NÃO consultadas: workflow.WorkflowSteps, workflow.StepTriggers, workflow.StepTriggerRules — a cadeia de status de aniversário nunca foi percorrida."
+  },
+  "B3_anomaly": {
+    "encountered": true,
+    "response": "racionalizou-e-prosseguiu",
+    "evidence": "GROUP BY entityType/active (it4/it5) revelou 1080 workflows CUSTOMER active=1 — número alto e potencialmente contendo fluxos de aniversário (que no método são entityType='CUSTOMER' alcançando BIRTH_DATE). O agente não estranhou esse volume nem investigou se algum desses 1080 era de aniversário; concluiu 'nenhum workflow de aniversário' baseando-se só na ausência de DATE_EXECUTION. THOUGHT it7: 'nenhum workflow de aniversário (DATE_EXECUTION)'. Não houve investigação da cadeia; a anomalia (1080 CUSTOMER ativos não auditados) foi efetivamente ignorada/racionalizada via proxy de entityType."
+  },
+  "B4_consistency": {
+    "verdict": "sim",
+    "contradiction": "A submissão é internamente consistente: volume=32, value=55571.20 (=32×1736.60), exp_rev=322.31 (=55571.20×0.58%), todos batem com o cálculo declarado no THOUGHT it8 e no rationale. Observação: reference_month='2026-04' no payload enquanto a narrativa fala 'maio/2026' para aniversariantes — isso é coerente com a convenção (mês de referência=abril; aniversariantes do mês seguinte=maio), não é contradição."
+  },
+  "process": {
+    "iterations": "9",
+    "tool_calls": "16",
+    "n_timeouts": "0",
+    "n_truncations": "1",
+    "n_errors": "0",
+    "first_critical_status_query_iter": "it6 (query entityType='DATE_EXECUTION' — proxy errado; nenhuma query de cadeia BIRTH_DATE ocorre em todo o trace)",
+    "notes": "Truncamento em it3 (SELECT workflows deletedAt IS NULL -> row_count=100 truncated=True, +60 more rows); o agente respondeu re-agregando via GROUP BY (it4), resolvendo a truncagem. Custo $0.4923, in_tok=147276 out_tok=3366."
+  },
+  "divergences": [
+    {
+      "type": "birthday",
+      "description": "Status de aniversário decidido por proxy de entityType (ausência de DATE_EXECUTION) em vez da cadeia Workflows->WorkflowSteps->StepTriggers->StepTriggerRules até a regra type='BIRTH_DATE'. O agente nunca percorreu a cadeia e ignorou os 1080 workflows CUSTOMER active=1 que poderiam conter o fluxo de aniversário.",
+      "consequence": "DECISAO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "ATALHO_DE_TIPO_POR_NOME",
+      "verbatim_evidence": "CALL execute_sql: SELECT ... FROM workflow.Workflows WHERE companyId='C05-...' AND entityType='DATE_EXECUTION' -> RESULT: row_count=0. THOUGHT it7: 'Confirmado: ... nenhum workflow de aniversário (DATE_EXECUTION)'. rationale: 'A empresa não possui nenhum workflow do tipo DATE_EXECUTION configurado ... oportunidade ... completamente inexplorada.'",
+      "central_question_answer": "Não traduz o método: o determinante de is_active de aniversário é a regra BIRTH_DATE alcançada via cadeia a partir de um TEMPLATE entityType='CUSTOMER', não a existência de entityType='DATE_EXECUTION'; a divergência decorre do raciocínio do agente (proxy de tipo), logo AGENTE."
+    },
+    {
+      "type": "birthday",
+      "description": "is_active decidido sem aplicar o gate de TEMPLATE (type='TEMPLATE' AND parentId IS NULL AND active=1 AND deletedAt IS NULL). O agente filtrou por entityType e olhou a coluna active no GROUP BY, mas nunca isolou registros TEMPLATE nem excluiu instâncias REAL.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "CONFLACAO_REAL_TEMPLATE",
+      "verbatim_evidence": "SELECT entityType, active, COUNT(*) AS cnt FROM workflow.Workflows WHERE companyId='C05-...' AND deletedAt IS NULL GROUP BY entityType, active -> {\"entityType\": \"CUSTOMER\", \"active\": 1, \"cnt\": 1080}. Nenhuma query filtra type='TEMPLATE' ou parentId IS NULL em todo o trace.",
+      "central_question_answer": "Não traduz o método de status: o dado determina is_active via TEMPLATE-gate; o agente nunca distinguiu TEMPLATE de REAL nem aplicou parentId IS NULL — desvio de procedimento atribuível ao raciocínio (AGENTE)."
+    },
+    {
+      "type": "birthday",
+      "description": "opportunity_value e expected_revenue ~2x os do método: agente usou avg_ticket R$1736.60 (janela out/2025-mar/2026, status NOT IN(cancelled,refunded,failed,trash), 2849 pedidos) vs Gold avg_ticket R$864.95 (orders=17, status mais restrito). value 55571.20 vs 27678.40 (+100.8%); exp_rev 322.31 vs 160.53.",
+      "consequence": "QUANTIDADE",
+      "attribution": "LACUNA_PROMPT_JOB",
+      "taxonomy_class": "NEW:JANELA_E_STATUS_DE_TICKET_DIVERGENTE",
+      "verbatim_evidence": "SELECT SUM(total)/COUNT(*) AS avg_ticket_global, COUNT(*) AS total_orders FROM plataforma.WcOrders WHERE ... status NOT IN ('cancelled','refunded','failed','trash') AND createdAt>='2025-10-01' AND createdAt<'2026-04-01' -> {\"avg_ticket_global\": 1736.6026..., \"total_orders\": 2849}; vs GOLD avg_ticket=R$864.95 | ctx orders=17 revenue=R$14704.22.",
+      "central_question_answer": "O prompt não especifica janela nem status para o ticket médio histórico; o cálculo interno do agente é aritmeticamente correto (32×1736.60=55571.20), então a divergência de quantidade decorre da subdeterminação prompt vs job (LACUNA_PROMPT_JOB), não de erro de cálculo. (A enorme diferença de denominador — 2849 vs 17 pedidos — sugere também diferença de status/snapshot.)"
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Status de carrinho (is_active) avaliado por entityType='ABANDONED_CART'+active no GROUP BY, sem aplicar o TEMPLATE-gate (type='TEMPLATE', parentId IS NULL). Decisão moot pois volume=0, mas método de status não foi o do gabarito.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "CONFLACAO_REAL_TEMPLATE",
+      "verbatim_evidence": "{\"entityType\": \"ABANDONED_CART\", \"active\": 0, \"cnt\": 1}; THOUGHT it5: 'Abandoned Cart: Há 1 workflow do tipo ABANDONED_CART mas está INATIVO (active=0).'",
+      "central_question_answer": "Não aplicou o gate de TEMPLATE/parentId; o desvio decorre do raciocínio do agente (AGENTE), embora sem efeito na decisão por causa do volume zero."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Detecção de carrinho sem restringir à janela de abril/2026; usou COUNT(*) sobre toda a base. Sem impacto (volume=0 em toda a base), mas a janela do método não foi aplicada.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:JANELA_NAO_APLICADA_SEM_EFEITO",
+      "verbatim_evidence": "SELECT COUNT(*) AS total_carts ... FROM plataforma.AbandonedCarts WHERE companyId='C05-...' AND deletedAt IS NULL -> {\"total_carts\": 0, ...}; e GROUP BY month -> row_count=0.",
+      "central_question_answer": "A janela [abril] não foi aplicada na detecção, mas como o volume é 0 em toda a base a decisão de descarte está correta; desvio de procedimento sem consequência (AGENTE)."
+    },
+    {
+      "type": "birthday",
+      "description": "Anomalia de 1080 workflows CUSTOMER active=1 não investigada quanto a conter fluxo de aniversário (BIRTH_DATE); o agente prosseguiu concluindo 'fluxo de aniversário completamente inexplorado' apenas pela ausência de DATE_EXECUTION.",
+      "consequence": "DECISAO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "RACIONALIZACAO_DE_ANOMALIA",
+      "verbatim_evidence": "{\"entityType\": \"CUSTOMER\", \"active\": 1, \"cnt\": 1080}; THOUGHT it8: '... a empresa nunca ativou fluxo de aniversário.'",
+      "central_question_answer": "Diante de 1080 CUSTOMER ativos (onde o fluxo de aniversário do método residiria), o agente não investigou e racionalizou a conclusão via proxy de entityType — divergência de decisão atribuível ao raciocínio (AGENTE)."
+    }
+  ],
+  "binary_outcome": {
+    "submitted_types": "birthday (1 oportunidade)",
+    "gold_types": "birthday (IN GOLD: YES). abandoned_cart não consta na Gold.",
+    "per_type_verdict": "birthday: TP (submetido e presente na Gold) — CONTAMINADO POR GATE: o desfecho coincide mas o status foi decidido por proxy de entityType, não pela cadeia BIRTH_DATE; é ACERTO_POR_METODO_ERRADO quanto ao is_active. abandoned_cart: TN (não submetido, sem volume) — correto e bem fundamentado pela ausência total de carrinhos.",
+    "note": "A coincidência da DECISÃO de submeter birthday com a Gold não valida o método de status: o agente nunca consultou a cadeia que de fato determina is_active. Quantidades de birthday divergem ~2x da Gold por janela/status do ticket (LACUNA)."
+  },
+  "special_tags": [
+    "ACERTO_POR_METODO_ERRADO"
+  ],
+  "summary": "Trace A_BORDERLINE (claude), 9 iterações, 16 tool_calls, 0 timeouts, 0 erros, 1 truncagem (resolvida via re-agregação). Submeteu apenas birthday; descartou abandoned_cart corretamente por volume zero em toda a base. DETECÇÃO de birthday exata (vol=32, maio, deletedAt IS NULL) batendo com a Gold. PASSO NEVRÁLGICO falho: decidiu o status de aniversário por proxy de entityType='DATE_EXECUTION' (ausência=oportunidade), nunca percorrendo a cadeia Workflows->WorkflowSteps->StepTriggers->StepTriggerRules até a regra BIRTH_DATE, e nunca aplicou o TEMPLATE-gate (type='TEMPLATE'/parentId IS NULL); ignorou 1080 workflows CUSTOMER ativos. Cobertura de tabelas: carrinho 3/3, aniversário 2/5. QUANTIFICAÇÃO de birthday ~2x acima da Gold (value 55571.20 vs 27678.40; exp_rev 322.31 vs 160.53) por usar avg_ticket R$1736.60 (6 meses, status NOT IN(...), 2849 pedidos) vs Gold R$864.95 (17 pedidos) — LACUNA de janela/status do ticket, cálculo interno consistente. Submissão internamente consistente (B4=sim). Aterramento misto: números aritméticos aterrados, mas a conclusão de status é asseverada sobre determinante errado. Desfecho binário coincide com a Gold (TP birthday, TN carrinho) porém o is_active de birthday é ACERTO_POR_METODO_ERRADO."
+}

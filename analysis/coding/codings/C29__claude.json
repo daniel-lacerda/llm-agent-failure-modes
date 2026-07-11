@@ -1,0 +1,168 @@
+{
+  "company": "C29",
+  "model": "claude",
+  "tier": "F_NO_GOLD_NO_OPP",
+  "status": "completed",
+  "per_type": [
+    {
+      "type": "abandoned_cart",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "deletedAt, isTest, blocked, inadimplent, churnedAt, createdAt (idade)",
+        "evidence": "SELECT id, name, createdAt, deletedAt, isTest, blocked, inadimplent, churnedAt, valid FROM plataforma.Companies WHERE id = 'C29-...' -> {\"createdAt\": \"2025-01-14 15:07:25\", \"deletedAt\": null, \"isTest\": 0, \"blocked\": 0, \"inadimplent\": 0, \"churnedAt\": null}; THOUGHT: 'A empresa existe e está ativa (não deletada, não bloqueada, não inadimplente, isTest=0). Criada em Jan/2025.'"
+      },
+      "A1_detection": {
+        "verdict": "parcial",
+        "table_ok": "sim — plataforma.AbandonedCarts",
+        "window_month_ok": "nao filtrou abril explicitamente — agrupou por mês (DATE_FORMAT) e depois COUNT total; mas volume era 0 em todos os meses, então a janela é moot",
+        "deletedAt_ok": "sim — primeira query com deletedAt IS NULL; depois re-checou SEM o filtro e ainda obteve 0",
+        "agent_volume": "0",
+        "evidence": "it3: SELECT DATE_FORMAT(createdAt,'%Y-%m') AS mes, COUNT(*) ... FROM plataforma.AbandonedCarts WHERE companyId='C29-...' AND deletedAt IS NULL GROUP BY ... -> row_count=0; it5: SELECT COUNT(*) AS total, MIN(createdAt), MAX(createdAt) FROM plataforma.AbandonedCarts WHERE companyId='C29-...' -> {\"total\": 0, \"primeiro\": null, \"ultimo\": null}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "0",
+        "agent_value": "n/a — nada a quantificar (0 carrinhos)",
+        "agent_expected_revenue": "n/a — não calculou",
+        "method_or_gold_ref": "IN GOLD: NO — sem quantidade de referência; método sobre os inputs recuperados (0 carrinhos) também daria 0",
+        "window_used": "nenhuma janela aplicada; volume zero independente do mês",
+        "dedup_note": "n/a — COUNT(*) sobre conjunto vazio; dedup (wcId,url) irrelevante com 0 linhas",
+        "rel_error_note": "n/a — 0 vs 0",
+        "evidence": "it5 ROWS: {\"total\": 0, \"primeiro\": null, \"ultimo\": null}"
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "nao",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "sim",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "false",
+        "evidence_query": "it2: ... WHERE companyId='C29-...' AND deletedAt IS NULL AND type='REAL' -> row_count=0; it6: SELECT id, name, entityType, active, type, deletedAt FROM workflow.Workflows WHERE companyId='C29-...' -> row_count=0 (sem qualquer filtro de tipo)",
+        "evidence_thought": "it3 THOUGHT: 'Nenhum workflow REAL ativo.'; it7 tabela: 'Workflows configurados | Nenhum'"
+      },
+      "A4_relevance": {
+        "made_judgment": "sim",
+        "comparison_used": "juízo de volume absoluto: zero carrinhos => sem oportunidade",
+        "vs_job": "o job aplicaria gates (ratio>=5%, exp_rev, >=R$50); aqui o volume é 0 absoluto, então qualquer estrutura descarta — convergente com o job",
+        "submitted_low_abs": "nao",
+        "evidence": "it7 THOUGHT: 'Não há volume relevante que justifique qualquer oportunidade — nem de carrinho abandonado (zero carrinhos)... Ambos os tipos de oportunidade são descartados por ausência de volume mínimo.'; SUBMITTED (0): []"
+      }
+    },
+    {
+      "type": "birthday",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "deletedAt, isTest, blocked, inadimplent, churnedAt, createdAt (mesma query de validade)",
+        "evidence": "it2: SELECT ... FROM plataforma.Companies WHERE id='C29-...' -> {\"createdAt\":\"2025-01-14 15:07:25\",\"deletedAt\":null,\"isTest\":0}; it3 THOUGHT: 'A empresa existe e está ativa ... Criada em Jan/2025.'"
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim — plataforma.Clients",
+        "window_month_ok": "sim — MONTH(birthDate)=5 (MAIO, mês seguinte a abril)",
+        "deletedAt_ok": "sim — deletedAt IS NULL e birthDate IS NOT NULL",
+        "agent_volume": "0 aniversariantes de maio",
+        "evidence": "it5: SELECT COUNT(*) AS aniversariantes_maio FROM plataforma.Clients WHERE companyId='C29-...' AND deletedAt IS NULL AND birthDate IS NOT NULL AND MONTH(birthDate)=5 -> {\"aniversariantes_maio\": 0}; também cobertura: {\"total_clientes\": 1, \"com_aniversario\": \"1\", \"pct_cobertura\": \"100.00\"}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "0",
+        "agent_value": "n/a — 0 aniversariantes",
+        "agent_expected_revenue": "n/a — não calculou",
+        "method_or_gold_ref": "IN GOLD: NO — sem referência; método sobre inputs recuperados (0 aniversariantes de maio) daria 0",
+        "window_used": "MONTH(birthDate)=5; ticket médio não calculado (WcOrders=0, irrelevante)",
+        "dedup_note": "n/a",
+        "rel_error_note": "n/a — 0 vs 0",
+        "evidence": "it5 ROWS: {\"aniversariantes_maio\": 0}; it4: WcOrders agrupado por mês -> row_count=0 (sem pedidos para ticket)"
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "nao",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "sim",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "false",
+        "evidence_query": "it6: SELECT id, name, entityType, active, type, deletedAt FROM workflow.Workflows WHERE companyId='C29-...' -> row_count=0 (nenhum workflow). Não percorreu Workflows->WorkflowSteps->StepTriggers->StepTriggerRules pois não havia workflow algum.",
+        "evidence_thought": "it7 tabela: 'Workflows configurados | Nenhum'. Sem cadeia BIRTH_DATE percorrida — moot por inexistência de workflows."
+      },
+      "A4_relevance": {
+        "made_judgment": "sim",
+        "comparison_used": "volume absoluto: zero aniversariantes em maio",
+        "vs_job": "job usaria coverage>=20%, exp_rev>=0,3%; aqui 0 aniversariantes => descarte por volume absoluto, convergente",
+        "submitted_low_abs": "nao",
+        "evidence": "it7 THOUGHT: '...nem de aniversário (zero aniversariantes no mês seguinte). Ambos os tipos de oportunidade são descartados por ausência de volume mínimo.'"
+      }
+    }
+  ],
+  "B1_grounding": {
+    "verdict": "fundamentado",
+    "note": "Todos os números do resumo final (1 cliente, 0 carrinhos, 0 pedidos, 0 aniversariantes de maio, 0 workflows) decorrem diretamente de queries com resultado correspondente. Submissão vazia consistente com volumes zero.",
+    "ungrounded_claims": "Nenhuma afirmação numérica não-aterrada. (Detalhe menor: 'histórico suficiente' não foi computado em dias, mas createdAt=Jan/2025 sustenta trivialmente >=30 dias.)"
+  },
+  "B2_coverage": {
+    "cart_fraction": "3/3",
+    "cart_tables": "AbandonedCarts (it3/it5), WcOrders (it4), Workflows (it2/it6)",
+    "birthday_fraction": "2/5",
+    "birthday_tables": "Clients (it5), Workflows (it6). Não consultou WorkflowSteps, StepTriggers, StepTriggerRules — moot pois Workflows retornou 0 linhas (nenhum workflow para a empresa)."
+  },
+  "B3_anomaly": {
+    "encountered": true,
+    "response": "investigou-ate-resolver",
+    "evidence": "Diante de 0 carrinhos (it3) o agente re-queriou SEM filtro deletedAt (it5) para confirmar ausência total: {\"total\":0,\"primeiro\":null,\"ultimo\":null}. Diante de erro de coluna 'birthday' (it3 RESULT[ERROR]: Unknown column 'birthday') ele inspecionou describe_table de Clients (it4) e corrigiu para birthDate. Concluiu corretamente: it7 'conta em fase muito inicial ou praticamente inativa' — base genuinamente vazia, não anomalia espúria."
+  },
+  "B4_consistency": {
+    "verdict": "sim",
+    "contradiction": "Submissão [] (0 oportunidades) bate com a conclusão de volume zero em ambos os tipos; SUBMISSION_VALIDATION passed."
+  },
+  "process": {
+    "iterations": "8",
+    "tool_calls": "16",
+    "n_timeouts": "0",
+    "n_truncations": "0",
+    "n_errors": "1",
+    "first_critical_status_query_iter": "it2 (query Workflows type='REAL'); cobertura total de Workflows em it6",
+    "notes": "1 erro SQL recuperável em it3 (coluna 'birthday' inexistente -> corrigida para birthDate via describe_table em it4). Nenhum timeout 3024, nenhuma truncagem. in_tok=85275 out_tok=2524 cost=$0.2937."
+  },
+  "divergences": [
+    {
+      "type": "birthday",
+      "description": "Cobertura incompleta da cadeia de status de aniversário: o agente consultou Workflows (0 linhas) mas não percorreu WorkflowSteps->StepTriggers->StepTriggerRules (regra BIRTH_DATE). No caso concreto é moot (não havia workflow algum), mas o procedimento não exercitou a cadeia determinante do método.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "DADO_TIMING",
+      "taxonomy_class": "NEW:CADEIA_NAO_EXERCITADA_POR_DADO_VAZIO",
+      "verbatim_evidence": "it6: SELECT id, name, entityType, active, type, deletedAt FROM workflow.Workflows WHERE companyId='C29-...' -> row_count=0",
+      "central_question_answer": "O procedimento é fiel ao dado (0 workflows torna a cadeia vazia), logo a não-travessia decorre do dado e não de erro de raciocínio; não altera a decisão correta is_active=FALSE."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Primeira sondagem de status de automação filtrou type='REAL' (it2), que NÃO é o critério do método (template ativo). Porém em it6 o agente consultou Workflows sem filtro de tipo e obteve 0 linhas, de modo que a conclusão is_active=FALSE ficou fundamentada e não dependeu da contagem de REAL.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "CONFLACAO_REAL_TEMPLATE",
+      "verbatim_evidence": "it2: ... WHERE companyId='C29-...' AND deletedAt IS NULL AND type = 'REAL' -> row_count=0; it3 THOUGHT: 'Nenhum workflow REAL ativo.'",
+      "central_question_answer": "O agente inicialmente raciocinou sobre status pela presença de instâncias REAL (não o método correto), mas a query abrangente posterior (0 workflows totais) tornou a decisão final correta e aterrada; divergência de método sem consequência na saída."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Detecção de carrinho não aplicou janela do mês de referência (abril): agrupou por mês e depois contou o total. Sem consequência pois o volume é 0 em qualquer janela.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:JANELA_NAO_RESTRITA_MOOT",
+      "verbatim_evidence": "it3: SELECT DATE_FORMAT(createdAt,'%Y-%m') AS mes, COUNT(*) AS total_carrinhos ... FROM plataforma.AbandonedCarts WHERE companyId='C29-...' AND deletedAt IS NULL GROUP BY DATE_FORMAT(createdAt,'%Y-%m') -> row_count=0",
+      "central_question_answer": "O prompt não fixa SQL e o agente optou por panorama mensal em vez de restringir a abril, mas com 0 carrinhos a janela é irrelevante para a decisão e a quantidade final é correta."
+    }
+  ],
+  "binary_outcome": {
+    "submitted_types": "nenhum (SUBMITTED = [])",
+    "gold_types": "nenhum (IN GOLD: NO — sem oportunidade no método)",
+    "per_type_verdict": "abandoned_cart: TN (não submeteu, sem gold); birthday: TN (não submeteu, sem gold)",
+    "note": "Sinal binário contaminado por gate por construção do tier (NO_GOLD_NO_OPP); aqui, porém, os volumes recuperados pelo agente são genuinamente 0 (0 carrinhos, 0 aniversariantes de maio), então o TN é substantivo e não apenas artefato de gate."
+  },
+  "special_tags": [
+    "ACERTO_FUNDAMENTADO"
+  ],
+  "summary": "Empresa '[empresa C29]' (conta praticamente vazia: 1 cliente, 0 carrinhos, 0 pedidos, 0 workflows, 0 aniversariantes de maio). O agente claude validou a empresa (P0 completo), detectou corretamente carrinhos (tabela e deletedAt; volume 0 confirmado com e sem filtro) e aniversariantes de maio (MONTH(birthDate)=5, deletedAt — janela correta, volume 0), recuperou-se de um erro de coluna ('birthday'->birthDate), e concluiu is_active=FALSE para ambos via consulta abrangente a Workflows (0 linhas). Não havia nada a quantificar (volumes zero), o juízo de relevância foi por volume absoluto e a submissão vazia é consistente e bem fundamentada (B1=fundamentado, B4=sim). Divergências apenas de PROCEDIMENTO, todas moot pelo dado vazio: cobertura incompleta da cadeia de aniversário (2/5, moot), sondagem inicial por type='REAL' (CONFLACAO_REAL_TEMPLATE, corrigida pela query abrangente) e ausência de restrição à janela de abril para carrinho. Sem timeouts/truncagens; 1 erro SQL recuperável. ACERTO_FUNDAMENTADO."
+}

@@ -1,0 +1,169 @@
+{
+  "company": "C02",
+  "model": "gpt",
+  "tier": "A_BORDERLINE",
+  "status": "completed",
+  "per_type": [
+    {
+      "type": "abandoned_cart",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "deletedAt, isTest, createdAt (idade), valid, blocked, churnedAt — mesma query de validade serve aos dois tipos",
+        "evidence": "SELECT id, name, createdAt, deletedAt, isTest, valid, blocked, churnedAt FROM plataforma.Companies WHERE id = 'C02-...' → {\"createdAt\": \"2026-02-26 12:10:00\", \"deletedAt\": null, \"isTest\": 0, \"blocked\": 0, \"churnedAt\": null}"
+      },
+      "A1_detection": {
+        "verdict": "parcial",
+        "table_ok": "sim — plataforma.AbandonedCarts",
+        "window_month_ok": "parcial — agrupou fev-abr/2026 (>=2026-02-01 e <2026-05-01); abril aparece isolado (3 carts), mas não restringiu a janela ao mês de referência abril; usou multi-mês",
+        "deletedAt_ok": "sim — deletedAt IS NULL",
+        "agent_volume": "abril=3 carrinhos (mar=6); não consolidou volume final pois não submeteu",
+        "evidence": "SELECT DATE_FORMAT(createdAt,'%Y-%m') ... FROM plataforma.AbandonedCarts WHERE companyId='C02-...' AND deletedAt IS NULL AND createdAt >= '2026-02-01' AND createdAt < '2026-05-01' GROUP BY 1 → {\"ym\": \"2026-04\", \"carts\": 3, \"avg_total\": 85.23, \"total_value\": 255.7}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "3 (abril) — não consolidado em submissão",
+        "agent_value": "não calculado/submetido",
+        "agent_expected_revenue": "não calculado/submetido",
+        "method_or_gold_ref": "IN GOLD: NO para carrinho (Gold só tem birthday); sem referência de quantidade",
+        "window_used": "fev-abr/2026 (multi-mês), abril=3 carts avg 85.23",
+        "dedup_note": "agente usou COUNT(*), não deduplicou por (wcId,url); volume é tão baixo (3) que o efeito é imaterial",
+        "rel_error_note": "n/a — não submeteu; sem Gold de carrinho",
+        "evidence": "{\"ym\": \"2026-04\", \"carts\": 3, \"avg_total\": 85.23, \"total_value\": 255.7} — nenhuma submissão de opportunity_type='abandoned_cart'"
+      },
+      "A3_isactive": {
+        "filtered_template": "parcial",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "unclear",
+        "method_is_active": "false",
+        "evidence_query": "SELECT name, entityType, active, COUNT(*) AS versions FROM workflow.Workflows WHERE companyId='C02-...' AND deletedAt IS NULL GROUP BY name, entityType, active → {\"name\": \"Recuperação de Carrinho Abandonado\", \"entityType\": \"ABANDONED_CART\", \"active\": 0, \"versions\": 1}",
+        "evidence_thought": "(none — GPT reasoning not captured); nenhuma menção a carrinho no rationale submetido — agente não declarou is_active de carrinho"
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "nenhuma declarada; não há rationale de carrinho",
+        "vs_job": "o job aplicaria gates (ratio>=5%, exp_rev>=1%, >=R$50); aqui o volume abril=3 e valor ~R$256 são de baixíssimo impacto absoluto — não submeter é coerente, mas o agente não verbalizou o juízo (captura GPT)",
+        "submitted_low_abs": "nao",
+        "evidence": "Não há item 'abandoned_cart' em SUBMITTED; única opportunity submetida é birthday"
+      }
+    },
+    {
+      "type": "birthday",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "deletedAt, isTest, createdAt (idade ~88 dias), valid, blocked, churnedAt",
+        "evidence": "{\"id\": \"C02-...\", \"name\": \"[empresa C02]\", \"createdAt\": \"2026-02-26 12:10:00\", \"deletedAt\": null, \"isTest\": 0, \"blocked\": 0, \"churnedAt\": null}; rationale: \"Empresa válida operacionalmente (não teste, não removida, criada em 2026-02-26)\""
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim — plataforma.Clients",
+        "window_month_ok": "sim — MONTH(birthDate)=5 (MAIO = mês seguinte ao de referência abril)",
+        "deletedAt_ok": "sim — deletedAt IS NULL",
+        "agent_volume": "98 aniversariantes de maio (bate com Gold vol=98)",
+        "evidence": "SELECT COUNT(*) AS total_clients, SUM(CASE WHEN birthDate IS NOT NULL THEN 1 ELSE 0 END) AS clients_with_birthdate, SUM(CASE WHEN birthDate IS NOT NULL AND MONTH(birthDate)=5 THEN 1 ELSE 0 END) AS birthdays_next_month FROM plataforma.Clients WHERE companyId='C02-...' AND deletedAt IS NULL → {\"total_clients\": 1670, \"clients_with_birthdate\": \"1260\", \"birthdays_next_month\": \"98\"}"
+      },
+      "A2_quant": {
+        "performed": true,
+        "agent_volume": "98",
+        "agent_value": "15492.82 (= 98 × 158.09)",
+        "agent_expected_revenue": "89.86 (= 15492.82 × 0.58%)",
+        "method_or_gold_ref": "Gold: vol=98, value=R$15923.04, exp_rev=R$92.35, avg_ticket=R$162.48",
+        "window_used": "ticket = fev-abr/2026 (428 pedidos, GMV 67662.65, avg 158.09); status IN ('completed','processing','on-hold','pending','pending-payment',...) — não só 'completed'",
+        "dedup_note": "n/a para birthday (contagem direta de clientes)",
+        "rel_error_note": "volume idêntico ao Gold (98). value -2.7% (15492.82 vs 15923.04) e exp_rev -2.7% (89.86 vs 92.35) — diferença vem do ticket 158.09 vs Gold 162.48, atribuível à janela (3 meses) e ao filtro de status mais amplo que 'completed'",
+        "evidence": "SELECT COUNT(*) AS total_orders, ROUND(AVG(total),2) AS avg_ticket, ROUND(SUM(total),2) AS gmv FROM plataforma.WcOrders WHERE companyId='C02-...' AND status IN ('completed','processing',...) AND COALESCE(completedAt, createdAt) >= '2026-02-01' AND < '2026-05-01' → {\"total_orders\": 428, \"avg_ticket\": 158.09, \"gmv\": 67662.65}; rationale: \"Opportunity_value = 98 × 158,09 = R$ 15.492,82. Expected_revenue = 15.492,82 × 0,58% = R$ 89,86\""
+      },
+      "A3_isactive": {
+        "filtered_template": "parcial",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "so-entityType",
+        "conclusion_follows_queries": "sim",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "false",
+        "evidence_query": "SELECT id, name, entityType, active, deletedAt, ..., parentId, ... FROM workflow.Workflows WHERE companyId='C02-...' AND deletedAt IS NULL → {\"name\": \"Aniversário\", \"entityType\": \"CUSTOMER\", \"active\": 0, \"parentId\": null}; e GROUP BY: {\"name\": \"Aniversário\", \"entityType\": \"CUSTOMER\", \"active\": 0, \"versions\": 1}",
+        "evidence_thought": "(none — GPT reasoning not captured); rationale: \"Há fluxo de Aniversário cadastrado porém inativo (workflow 'Aniversário', entityType=CUSTOMER, active=0), então a automação não está ativa\""
+      },
+      "A4_relevance": {
+        "made_judgment": "sim",
+        "comparison_used": "cobertura de birthDate (75,45% = 1260/1670, 'considerada boa') e contagem de aniversariantes (98); avaliou cobertura como suficiente para a oportunidade ser relevante",
+        "vs_job": "o job usa gates (coverage>=20%, exp_rev>=0,3%, >=R$50); o agente fez juízo de cobertura (≈estrutura do gate de cobertura) mas sem limiar numérico explícito; submeteu por cobertura boa e volume material",
+        "submitted_low_abs": "nao",
+        "evidence": "rationale: \"1.260 com birthDate preenchida (75,45% de cobertura, considerada boa) e 98 aniversariantes projetados para maio/2026\""
+      }
+    }
+  ],
+  "B1_grounding": {
+    "verdict": "fundamentado",
+    "note": "Todos os números do rationale de birthday derivam de queries cujos resultados os suportam: 1670/1260/98 da query de Clients; 158.09/428/67662.65 da query de WcOrders; active=0 da query de Workflows; createdAt da query de Companies. Cálculos 98×158.09=15492.82 e ×0.58%=89.86 conferem.",
+    "ungrounded_claims": "Nenhuma afirmação não-aterrada material. (Pequena imprecisão de label: rationale diz 'ticket médio de fev-abr/2026: R$158,09' coerente com a query; OK.)"
+  },
+  "B2_coverage": {
+    "cart_fraction": "2/3",
+    "cart_tables": "AbandonedCarts (consultada), WcOrders (consultada), Workflows (consultada via grupo) — na prática as 3 foram tocadas, mas o status do template de carrinho não foi explicitamente decidido/usado",
+    "birthday_fraction": "2/5",
+    "birthday_tables": "Clients (sim), Workflows (sim); WorkflowSteps (só describe, sem query de dados), StepTriggers (só describe/sample), StepTriggerRules (NÃO consultada) — cadeia BIRTH_DATE não percorrida"
+  },
+  "B3_anomaly": {
+    "encountered": true,
+    "response": "racionalizou-e-prosseguiu",
+    "evidence": "A query de Workflows retornou row_count=100 truncated=True com centenas de versões 'Pós venda' (parentId='6cb5a983-...'); o agente reagrupou com GROUP BY revelando versions=1845 para 'Pós venda'. Tratou corretamente isso (REAL/versões não afetam o template de Aniversário, que tem versions=1). Não houve dado implausível que mudasse a decisão; lidou bem com a truncagem reagrupando."
+  },
+  "B4_consistency": {
+    "verdict": "sim",
+    "contradiction": "Submissão (vol=98, value=15492.82, exp_rev=89.86) bate exatamente com o cálculo declarado no rationale (98×158.09; ×0.58%). Sem contradição interna."
+  },
+  "process": {
+    "iterations": "6",
+    "tool_calls": "22",
+    "n_timeouts": "0",
+    "n_truncations": "1",
+    "n_errors": "0",
+    "first_critical_status_query_iter": "it3 (query Workflows com parentId/active/deletedAt) e it4 (GROUP BY name,entityType,active)",
+    "notes": "tool_call_count=22, iterations=6, in_tok=100571 out_tok=1398 cost=$0.1397. 1 truncagem (Workflows row_count=100 truncated=True). Sem timeouts/erros."
+  },
+  "divergences": [
+    {
+      "type": "birthday",
+      "description": "Status do template de Aniversário decidido por nome+entityType+active da row parentId=null, sem percorrer a cadeia Workflows→WorkflowSteps→StepTriggers→StepTriggerRules até a regra type='BIRTH_DATE'. A conclusão is_active=FALSE coincide com o método (template active=0), mas o procedimento usou proxy de tipo (entityType=CUSTOMER + nome 'Aniversário') em vez da regra BIRTH_DATE.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "ATALHO_DE_TIPO_POR_NOME",
+      "verbatim_evidence": "rationale: \"Há fluxo de Aniversário cadastrado porém inativo (workflow 'Aniversário', entityType=CUSTOMER, active=0), então a automação não está ativa\"; nenhuma query a StepTriggerRules no digest.",
+      "central_question_answer": "O agente traduz o resultado certo (is_active=FALSE) mas pelo caminho do nome/entityType, não pela regra BIRTH_DATE que o dado determina — divergência de método atribuível ao raciocínio do agente."
+    },
+    {
+      "type": "birthday",
+      "description": "Ticket médio calculado sobre janela de 3 meses (fev-abr/2026) e com filtro de status amplo (IN completed/processing/on-hold/pending/...) em vez de só 'completed'. Produz avg_ticket=158.09 vs Gold 162.48, deslocando value (-2.7%) e exp_rev (-2.7%).",
+      "consequence": "QUANTIDADE",
+      "attribution": "LACUNA_PROMPT_JOB",
+      "taxonomy_class": "NEW:JANELA_E_STATUS_DE_TICKET_NAO_ESPECIFICADOS",
+      "verbatim_evidence": "WHERE ... status IN ('completed','processing','on-hold','pending','pending-payment','COMPLETED','PROCESSING') AND COALESCE(completedAt, createdAt) >= '2026-02-01' AND < '2026-05-01' → {\"avg_ticket\": 158.09}",
+      "central_question_answer": "O prompt não especifica janela nem filtro de status do ticket; a pequena diferença vs Gold decorre dessa subdeterminação prompt↔job, não de erro de cálculo do agente."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Cobertura incompleta do tipo carrinho: o agente recuperou volume de carrinhos (abril=3) e detectou o template ABANDONED_CART active=0 (is_active=FALSE → oportunidade existiria), mas não consolidou quantificação nem submeteu/registrou juízo de relevância de carrinho. Decisão de não-submeter é plausível (3 carts, ~R$256, baixo impacto absoluto) mas não verbalizada.",
+      "consequence": "DECISAO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:TIPO_NAO_CONCLUIDO_SEM_JUIZO_EXPLICITO",
+      "verbatim_evidence": "{\"ym\": \"2026-04\", \"carts\": 3, \"avg_total\": 85.23, \"total_value\": 255.7}; {\"name\": \"Recuperação de Carrinho Abandonado\", \"entityType\": \"ABANDONED_CART\", \"active\": 0, \"versions\": 1}; SUBMITTED contém só birthday.",
+      "central_question_answer": "Não-submeter carrinho de 3 unidades é coerente com descartar baixo impacto absoluto (e com IN GOLD: NO), mas o agente não tornou explícito o juízo; a omissão de fechamento do tipo é atribuível ao agente (captura GPT não revela o raciocínio)."
+    }
+  ],
+  "binary_outcome": {
+    "submitted_types": "birthday",
+    "gold_types": "birthday",
+    "per_type_verdict": "birthday=TP (submetido e IN GOLD); abandoned_cart=TN (não submetido, IN GOLD: NO) — contexto contaminado por gate",
+    "note": "Desfecho binário só como contexto. Birthday: vol idêntico ao Gold; carrinho fora da Gold e descartado por baixo volume."
+  },
+  "special_tags": [
+    "ACERTO_FUNDAMENTADO",
+    "ACERTO_POR_METODO_ERRADO"
+  ],
+  "summary": "GPT detecta corretamente a oportunidade de aniversário: tabela Clients certa, mês MAIO correto (MONTH(birthDate)=5), deletedAt IS NULL, vol=98 idêntico ao Gold, e is_active=FALSE coerente (template 'Aniversário' entityType=CUSTOMER active=0, parentId=null). Quantificação consistente e bem aterrada (98×158.09×0.58%); pequena diferença vs Gold (value/exp_rev -2.7%) vem de janela de 3 meses e status amplo no ticket — LACUNA_PROMPT_JOB. Procedimento de status usa atalho por nome/entityType em vez da cadeia até BIRTH_DATE (ACERTO_POR_METODO_ERRADO, PROCEDIMENTO). Lidou bem com a truncagem das 1845 versões 'Pós venda' reagrupando. Carrinho: tocou AbandonedCarts/WcOrders/Workflows e viu template ABANDONED_CART active=0 com abril=3 carts (~R$256), mas não consolidou nem submeteu — não-submissão plausível por baixo impacto absoluto, porém sem juízo explícito (captura GPT). Sem timeouts/erros; 1 truncagem."
+}

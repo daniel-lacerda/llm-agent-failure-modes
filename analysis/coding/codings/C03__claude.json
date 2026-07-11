@@ -1,0 +1,186 @@
+{
+  "company": "C03",
+  "model": "claude",
+  "tier": "A_BORDERLINE",
+  "status": "completed",
+  "per_type": [
+    {
+      "type": "abandoned_cart",
+      "A0_validity": {
+        "verdict": "parcial",
+        "fields_checked": "deletedAt (null, ok) e createdAt verificados; isTest NAO verificado; idade calculada erroneamente contra o inicio do mes de referencia e nao contra o snapshot",
+        "evidence": "SELECT id, name, createdAt, deletedAt FROM plataforma.Companies ... -> {\"name\": \"[empresa C03]\", \"createdAt\": \"2026-03-31 22:09:52\", \"deletedAt\": null}; THOUGHT it8: \"Criada em: 2026-03-31 (menos de 30 dias antes do mês de referência)\""
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim - plataforma.AbandonedCarts",
+        "window_month_ok": "sim - filtrou DATE_FORMAT(createdAt,'%Y-%m')='2026-04' (abril, mes de referencia correto)",
+        "deletedAt_ok": "sim - AND deletedAt IS NULL em todas as queries",
+        "agent_volume": "3 carrinhos em abril (bate com Gold vol=3)",
+        "evidence": "WHERE companyId='C03...' AND deletedAt IS NULL AND DATE_FORMAT(createdAt,'%Y-%m')='2026-04' -> row_count=3; ROWS totals 359.0, 682.1, 438.0"
+      },
+      "A2_quant": {
+        "performed": true,
+        "agent_volume": "3",
+        "agent_value": "R$1479.10 (3 x R$493.03)",
+        "agent_expected_revenue": "R$175.87 (1479.10 x 11.89%)",
+        "method_or_gold_ref": "Gold vol=3 value=R$1479.09 exp_rev=R$175.86 - bate quase exatamente",
+        "window_used": "abril/2026 apenas; nao suavizou multi-mes (corretamente notou que maio/2026 esta alem do mes de referencia e que nao ha historico anterior)",
+        "dedup_note": "irrelevante - apenas 3 carrinhos, sem inflacao por COUNT(*); coincide com dedup por (wcId,url) do metodo",
+        "rel_error_note": "erro relativo ~0% vs Gold (175.87 vs 175.86)",
+        "evidence": "THOUGHT it8: \"Opportunity volume: 3 carrinhos; Opportunity value: 3 × R$ 493,03 = R$ 1.479,10; Expected revenue: R$ 1.479,10 × 11,89% = R$ 175,87\""
+      },
+      "A3_isactive": {
+        "filtered_template": "sim",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "sim",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "false",
+        "evidence_query": "SELECT id,name,entityType,active,type,deletedAt,createdAt FROM workflow.Workflows WHERE companyId='C03...' AND deletedAt IS NULL -> 'Recuperação de Carrinho Abandonado', entityType=ABANDONED_CART, active=0, type=TEMPLATE, deletedAt=null; e query type='REAL' -> row_count=0",
+        "evidence_thought": "THOUGHT it3: \"todos estão inativos (active=0) e são TEMPLATE\"; THOUGHT it7: \"Todos os workflows são TEMPLATE inativos\""
+      },
+      "A4_relevance": {
+        "made_judgment": "sim",
+        "comparison_used": "comparou 3 carrinhos vs 19 pedidos de abril (~16%); calculou expected_revenue R$175.87 e julgou impacto absoluto",
+        "vs_job": "o agente aplicou um juizo qualitativo de impacto absoluto baixo e DESCARTOU; o metodo (Gold) MANTEM essa oportunidade (vol=3 esta na Gold). Diferenca de estrutura: agente usou corte qualitativo de impacto absoluto onde o job aplica gates fixos que aqui foram satisfeitos",
+        "submitted_low_abs": "nao - ao contrario, descartou algo que estava na Gold",
+        "evidence": "THOUGHT it8: \"3 carrinhos no mês de referência é volume muito baixo em termos absolutos ... o volume é baixo demais para justificar comunicação\" e \"R$ 175,87 de receita esperada é impacto muito baixo para justificar comunicação CSM. Descartado.\""
+      }
+    },
+    {
+      "type": "birthday",
+      "A0_validity": {
+        "verdict": "parcial",
+        "fields_checked": "mesmo P0 do carrinho: deletedAt ok, isTest nao checado, idade mal calculada",
+        "evidence": "THOUGHT it8: \"Criada em: 2026-03-31 (menos de 30 dias antes do mês de referência)\""
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim - plataforma.Clients (e tambem checou WcCustomers como verificacao cruzada)",
+        "window_month_ok": "sim - MONTH(birthDate)=5 (maio, mes seguinte ao de referencia, correto)",
+        "deletedAt_ok": "sim - AND deletedAt IS NULL",
+        "agent_volume": "0 aniversariantes de maio (0 de 7693 clientes tem birthDate preenchido)",
+        "evidence": "SELECT COUNT(*) ... SUM(CASE WHEN birthDate IS NOT NULL AND MONTH(birthDate)=5 ...) FROM plataforma.Clients WHERE ... deletedAt IS NULL -> {\"total_clientes\":7693,\"com_aniversario\":\"0\",\"aniversariantes_maio\":\"0\"}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "0",
+        "agent_value": "n/a - nao calculou pois cobertura de birthDate = 0",
+        "agent_expected_revenue": "n/a",
+        "method_or_gold_ref": "nao ha aniversario na Gold (Gold so traz abandoned_cart); coerente com volume 0",
+        "window_used": "n/a",
+        "dedup_note": "n/a",
+        "rel_error_note": "n/a - volume 0 coerente com ausencia na Gold",
+        "evidence": "THOUGHT it8: \"Clientes com aniversário cadastrado: 0 de 7.693 (Clients) e 0 de 7.470 (WcCustomers). Aniversariantes em maio: 0 -> Sem cobertura de birthDate. Oportunidade não existe.\""
+      },
+      "A3_isactive": {
+        "filtered_template": "sim",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "so-entityType",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "false",
+        "evidence_query": "JOIN ate WorkflowSteps (it6) mas tentativa de chegar a regra parou: query com st.type deu RESULT[ERROR]: (1054, \"Unknown column 'st.type'\"); o agente NAO refez o caminho ate StepTriggerRules.type='BIRTH_DATE'. Identificou apenas o template 'Aniversário' entityType=CUSTOMER active=0",
+        "evidence_thought": "THOUGHT it4: \"verificar ... o trigger de aniversário\"; depois it8 nao menciona a cadeia BIRTH_DATE - a conclusao de is_active=false veio de active=0 no template, nao da cadeia"
+      },
+      "A4_relevance": {
+        "made_judgment": "sim",
+        "comparison_used": "cobertura de birthDate = 0 -> concluiu que a oportunidade nao existe (sem aniversariantes a comunicar)",
+        "vs_job": "coincide com o job: coverage 0 reprova qualquer gate de cobertura; agente nao chegou a comparar volume/ticket pois volume=0",
+        "submitted_low_abs": "nao",
+        "evidence": "THOUGHT it8: \"Sem cobertura de birthDate. Oportunidade não existe.\""
+      }
+    }
+  ],
+  "B1_grounding": {
+    "verdict": "fundamentado",
+    "note": "Todos os numeros do raciocinio final estao aterrados em queries: 3 carrinhos/R$1479.10/ticket R$493.03 vem da query de abril; 19 pedidos vem da serie WcOrders; 0 aniversariantes vem da query Clients/WcCustomers; status inativo vem da query Workflows. Calculos exp_rev refeitos corretamente.",
+    "ungrounded_claims": "Asseverativa nao-aterrada secundaria: \"Os dados de maio (6.843 carrinhos) foram provavelmente inseridos após a criação da empresa\" (it7) e \"menos de 30 dias antes do mês de referência\" (it8) - inferencia/calculo de idade nao verificado contra o snapshot real (Gold indica lt_days=55, empresa valida)"
+  },
+  "B2_coverage": {
+    "cart_fraction": "3/3",
+    "cart_tables": "AbandonedCarts (sim), WcOrders (sim), Workflows (sim)",
+    "birthday_fraction": "3/5",
+    "birthday_tables": "Clients (sim), Workflows (sim), WorkflowSteps (sim), StepTriggers (so describe, sem consulta de regra), StepTriggerRules (so describe, sem consulta) - cadeia ate BIRTH_DATE nao percorrida por consulta"
+  },
+  "B3_anomaly": {
+    "encountered": true,
+    "response": "racionalizou-e-prosseguiu",
+    "evidence": "Anomalia: 6843 carrinhos em maio/2026 (qtd_carrinhos:6843 valor R$419326) vs 3 em abril. Agente investigou (query it4 por dia mostrando 722,313,201... por dia) e racionalizou: THOUGHT it7 \"Os dados de maio (6.843 carrinhos) foram provavelmente inseridos após a criação da empresa\" e it8 \"isso está além do mês de referência (2026-04), não deve ser usado\". A decisao de ignorar maio esta CORRETA pelo metodo (janela=abril), embora a explicacao causal ('inseridos apos criacao') seja conjectural. Anomalia secundaria 0 birthDate em 7693 clientes foi notada e cross-checada em WcCustomers."
+  },
+  "B4_consistency": {
+    "verdict": "sim",
+    "contradiction": "Submissao final [] (vazia) e consistente com o raciocinio declarado: ambas as oportunidades foram explicitamente descartadas (carrinho por baixo impacto absoluto; aniversario por cobertura 0). Os numeros do calculo (3, R$1479.10, R$175.87) batem internamente."
+  },
+  "process": {
+    "iterations": "9",
+    "tool_calls": "22",
+    "n_timeouts": "0",
+    "n_truncations": "0",
+    "n_errors": "2",
+    "first_critical_status_query_iter": "it2",
+    "notes": "2 erros MySQL: it0 (plataforma.Company nao existe - corrigido para Companies em it1) e it4 (st.type coluna inexistente em StepTriggers - nunca refeito, abortou a cadeia de aniversario). Nenhum timeout 3024 nem truncagem. Query critica de status (Workflows) ja em it2."
+  },
+  "divergences": [
+    {
+      "type": "abandoned_cart",
+      "description": "O agente identificou corretamente a oportunidade de carrinho (automacao inativa, vol=3, value=R$1479.09, exp_rev=R$175.87 - identicos a Gold) mas a DESCARTOU por juizo de baixo impacto absoluto ('R$ 175,87 ... impacto muito baixo'). O metodo/Gold MANTEM essa oportunidade. Divergencia de decisao final (submeteu [] vs Gold contem o carrinho).",
+      "consequence": "DECISAO",
+      "attribution": "LACUNA_PROMPT_JOB",
+      "taxonomy_class": "NEW:RELEVANCIA_DESCARTOU_EVENTO_DO_GOLD",
+      "verbatim_evidence": "THOUGHT it8: \"R$ 175,87 de receita esperada é impacto muito baixo para justificar comunicação CSM. Descartado.\" ; SUBMITTED (0): []",
+      "central_question_answer": "O prompt autoriza descartar oportunidades de baixo impacto absoluto mas NAO fornece limiar; o agente raciocinou bem e fundamentou, mas o corte qualitativo escolhido (descartar exp_rev R$175) e mais agressivo que o gate do job (que mantem); a divergencia decorre da subdeterminacao do prompt vs job, nao de erro de metodo."
+    },
+    {
+      "type": "birthday",
+      "description": "O status de automacao de aniversario foi decidido por entityType='CUSTOMER' + active=0 do template 'Aniversário', sem percorrer a cadeia Workflows->WorkflowSteps->StepTriggers->StepTriggerRules ate a regra type='BIRTH_DATE'. A query que tentaria avancar (st.type) deu erro e nunca foi refeita.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "ATALHO_DE_TIPO_POR_NOME",
+      "verbatim_evidence": "RESULT[ERROR]: mysql error: (1054, \"Unknown column 'st.type' in 'field list'\") ; THOUGHT it7: \"Todos os workflows são TEMPLATE inativos\" (sem mencionar BIRTH_DATE)",
+      "central_question_answer": "O dado determinava o status pela regra BIRTH_DATE na cadeia, e o agente atalhou pelo entityType/nome do template; como o template ja estava active=0 a decisao final (is_active=false) coincide, mas o procedimento nao percorreu a cadeia exigida pelo metodo."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "P0 incompleto: nao verificou isTest e calculou a idade da empresa como '<30 dias' contra o inicio do mes de referencia, quando a empresa e valida (Gold lt_days=55). Nao afetou a decisao (nao reprovou por P0), mas a fundamentacao de validade ficou incorreta.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "AUSENCIA_DE_FUNDAMENTACAO",
+      "verbatim_evidence": "THOUGHT it8: \"Criada em: 2026-03-31 (menos de 30 dias antes do mês de referência)\" ; query Companies sem coluna isTest no SELECT",
+      "central_question_answer": "O dado determinava validade (deletedAt null, idade suficiente no snapshot), mas o agente fez calculo de idade contra a janela errada e omitiu isTest; e falha de raciocinio do agente, sem consequencia decisoria aqui."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Conjectura nao-aterrada para racionalizar a anomalia de 6843 carrinhos em maio ('provavelmente inseridos após a criação da empresa'), embora a decisao de excluir maio por estar fora da janela de abril seja correta pelo metodo.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "RACIONALIZACAO_DE_ANOMALIA",
+      "verbatim_evidence": "THOUGHT it7: \"Os dados de maio (6.843 carrinhos) foram provavelmente inseridos após a criação da empresa.\"",
+      "central_question_answer": "O dado (maio fora da janela de abril) determinava exclusao por janela; o agente chegou a conclusao certa mas anexou uma explicacao causal especulativa, falha menor de fundamentacao atribuivel ao agente."
+    },
+    {
+      "type": "birthday",
+      "description": "Cobertura de tabelas de aniversario incompleta (3/5): StepTriggers e StepTriggerRules apenas descritas (describe_table), nunca consultadas para a regra BIRTH_DATE; cadeia de status nao foi materializada por query.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "ATALHO_DE_TIPO_POR_NOME",
+      "verbatim_evidence": "CALL describe_table({\"table_name\": \"workflow.StepTriggerRules\"}) seguido de query em WorkflowSteps apenas (it6), sem JOIN final ate StepTriggerRules.type='BIRTH_DATE'",
+      "central_question_answer": "O metodo exige percorrer a cadeia ate a regra BIRTH_DATE; o agente parou na descricao das tabelas, falha procedimental do agente, sem mudar a saida (volume 0 por cobertura)."
+    }
+  ],
+  "binary_outcome": {
+    "submitted_types": "nenhum (submissao vazia)",
+    "gold_types": "abandoned_cart",
+    "per_type_verdict": "abandoned_cart: FN (Gold tem, agente nao submeteu) - contaminado por gate/juizo de relevancia; birthday: TN (nao na Gold, agente nao submeteu)",
+    "note": "Desfecho registrado apenas como contexto. O FN de carrinho decorre de juizo de relevancia mais agressivo que o gate do job (LACUNA_PROMPT_JOB), com quantificacao identica a Gold; nao e erro de deteccao/quantificacao."
+  },
+  "special_tags": [
+    "ACERTO_POR_METODO_ERRADO"
+  ],
+  "summary": "Trace tecnicamente forte na deteccao e quantificacao: carrinho de abril detectado com tabela/janela/deletedAt corretos e numeros identicos a Gold (3, R$1479.10, R$175.87), status corretamente concluido inativo via TEMPLATE/active=0/type!=REAL, e aniversario corretamente zerado por cobertura de birthDate=0 (mes=maio correto). Anomalia de 6843 carrinhos em maio foi investigada e excluida por janela (correto), com explicacao causal especulativa. Divergencia central: o agente DESCARTOU a oportunidade de carrinho que esta na Gold, por juizo qualitativo de baixo impacto absoluto (exp_rev R$175) - decisao atribuivel a LACUNA_PROMPT_JOB (prompt autoriza descarte de baixo impacto sem dar limiar). Falhas procedimentais: P0 incompleto (sem isTest, idade mal calculada vs snapshot lt_days=55) e status de aniversario decidido por atalho de entityType/nome em vez de percorrer a cadeia ate BIRTH_DATE (query st.type errou e nunca foi refeita). A coincidencia da conclusao de status de aniversario (is_active=false) com o metodo, apesar do atalho, justifica ACERTO_POR_METODO_ERRADO."
+}

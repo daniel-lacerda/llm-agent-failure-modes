@@ -1,0 +1,186 @@
+{
+  "company": "C19",
+  "model": "gpt",
+  "tier": "C_WORKFLOW_AMB",
+  "status": "completed",
+  "per_type": [
+    {
+      "type": "abandoned_cart",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "deletedAt, isTest, createdAt, valid, blocked, churnedAt (idade desde 2024-05-15 >> 30 dias)",
+        "evidence": "SELECT id, name, createdAt, deletedAt, valid, blocked, isTest, provider, plan, churnedAt FROM plataforma.Companies WHERE id = 'C19-...' -> {\"createdAt\": \"2024-05-15 14:45:46\", \"deletedAt\": null, \"isTest\": 0, \"blocked\": 0, \"churnedAt\": null}"
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim - plataforma.AbandonedCarts",
+        "window_month_ok": "sim - [2026-04-01, 2026-05-01) (abril)",
+        "deletedAt_ok": "sim - deletedAt IS NULL",
+        "agent_volume": "0 carrinhos em abril",
+        "evidence": "SELECT COUNT(*) AS abandoned_carts_apr ... FROM plataforma.AbandonedCarts WHERE companyId='C19-...' AND deletedAt IS NULL AND createdAt >= '2026-04-01' AND createdAt < '2026-05-01' -> {\"abandoned_carts_apr\": 0, \"total_value_apr\": 0.0, \"avg_cart_apr\": 0.0}"
+      },
+      "A2_quant": {
+        "performed": true,
+        "agent_volume": "0 (abril); multi-mês: jan=6, fev=4, mar=4",
+        "agent_value": "0.0 em abril (sum_total April)",
+        "agent_expected_revenue": "nao calculado (volume zero -> sem oportunidade)",
+        "method_or_gold_ref": "IN GOLD: NO (sem quantidade de referência). Sobre os inputs do agente: abril=0 carrinhos -> volume método=0; nenhuma oportunidade de carrinho a submeter.",
+        "window_used": "mês de referência (abril) + sondagem multi-mês jan-abr (atende ao 'usar mais de um mês' do prompt)",
+        "dedup_note": "usou COUNT(*) sem dedup por (wcId,url); irrelevante aqui pois volume=0",
+        "rel_error_note": "n/a — volume zero; nenhuma submissão de carrinho; consistente com não haver carrinho em abril",
+        "evidence": "SELECT DATE_FORMAT(createdAt,'%Y-%m') AS ym, COUNT(*) AS carts ... -> {\"ym\":\"2026-01\",\"carts\":6}, {\"ym\":\"2026-02\",\"carts\":4}, {\"ym\":\"2026-03\",\"carts\":4} (abril ausente = 0)"
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "na",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "na",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "sim",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "false",
+        "evidence_query": "SELECT id, name, entityType, active, parentId, createdAt FROM workflow.Workflows WHERE companyId='C19-...' AND deletedAt IS NULL AND entityType = 'ABANDONED_CART' ORDER BY createdAt DESC -> {\"name\":\"dzs\",\"active\":0,\"parentId\":null}, {\"name\":\"Como criar um fluxo de carrinho abandonado que converte\",\"active\":0,\"parentId\":null}",
+        "evidence_thought": "(none — GPT reasoning not captured); inferível: ambos os workflows ABANDONED_CART têm active=0, logo nenhum template ativo -> is_active=FALSE. Não filtrou explicitamente type='TEMPLATE', mas ambos têm parentId=null e o resultado coincide com o método."
+      },
+      "A4_relevance": {
+        "made_judgment": "sim",
+        "comparison_used": "volume de carrinhos abril=0 vs pedidos abril=93; sondou tendência multi-mês",
+        "vs_job": "job exige ratio/exp_rev/abs gates; aqui o agente decidiu por ausência de volume (0 carrinhos), o que dispensa qualquer gate — descarte correto por impacto absoluto nulo",
+        "submitted_low_abs": "nao",
+        "evidence": "abandoned_carts_apr=0 e SUBMITTED (0): []"
+      }
+    },
+    {
+      "type": "birthday",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "deletedAt, isTest, createdAt, valid, blocked, churnedAt (mesma query P0)",
+        "evidence": "SELECT id, name, createdAt, deletedAt, ... isTest ... WHERE id = 'C19-...' -> {\"isTest\": 0, \"deletedAt\": null, \"createdAt\": \"2024-05-15 14:45:46\"}"
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim - plataforma.Clients",
+        "window_month_ok": "sim - MONTH(birthDate)=5 (MAIO, mês seguinte ao de referência)",
+        "deletedAt_ok": "sim - deletedAt IS NULL",
+        "agent_volume": "114 aniversariantes de maio (com birthDate não nulo); variante 72 com createdAt < 2026-05-01",
+        "evidence": "SELECT ... SUM(CASE WHEN birthDate IS NOT NULL AND MONTH(birthDate)=5 THEN 1 ELSE 0 END) AS may_birthdays FROM plataforma.Clients WHERE companyId='C19-...' AND deletedAt IS NULL -> {\"total_clients\": 12383, \"clients_with_birthdate\": \"1369\", \"may_birthdays\": \"114\"}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "114 (detectado) mas não convertido em valor/receita",
+        "agent_value": "nao calculado",
+        "agent_expected_revenue": "nao calculado",
+        "method_or_gold_ref": "IN GOLD: NO. Recomputo sobre inputs do agente: vol=114 × avg_ticket=212.33 = ~24205 valor; exp_rev = 24205 × 0,58/100 = ~140,4. O agente recuperou todos os insumos (114 e 212.33) mas NÃO efetuou a multiplicação nem submeteu.",
+        "window_used": "ticket médio jan-abr=212.33 (it4); também sondou nov-abr por mês (it5)",
+        "dedup_note": "n/a (aniversariantes contados por cliente distinto via COUNT em Clients)",
+        "rel_error_note": "quantificação final não executada — agente abortou antes de fechar valor/receita de aniversário apesar de ter os dois insumos",
+        "evidence": "may_birthdays=114; SELECT ... AVG(total) AS avg_ticket ... -> {\"orders_total\": 501, \"avg_ticket\": 212.32816438427466}; porém SUBMITTED (0): [] sem cálculo de valor"
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "so-entityType",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "unclear",
+        "method_is_active": "unknown",
+        "evidence_query": "Query de cadeia (Workflows JOIN WorkflowSteps JOIN StepTriggers LEFT JOIN StepTriggerRules ... entityType IN ('CUSTOMER','ABANDONED_CART')) RESULT[TIMEOUT]: mysql error (3024). Depois apenas: SELECT id, name, entityType, active, parentId ... entityType='CUSTOMER' -> várias 'Teste geração de aniversário' active=1 parentId='6139f20d...' e o pai {\"id\":\"6139f20d-...\",\"active\":1,\"parentId\":null}; também 'aniversario teste suporte' active=1 parentId='cb8cf85f...'",
+        "evidence_thought": "(none — GPT reasoning not captured). A query da cadeia até BIRTH_DATE deu TIMEOUT (3024) e NÃO foi reexecutada; o agente caiu para listagem por entityType='CUSTOMER'. Nunca confirmou regra StepTriggerRules.type='BIRTH_DATE'. Há um template-pai CUSTOMER active=1 parentId=null ('Teste geração de aniversário'), mas o status real (is_active) ficou indeterminado pelo método correto."
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "nenhuma comparação de relevância de aniversário documentada; sondou cobertura (1369/12383 com birthDate) e ticket, mas não aplicou juízo final",
+        "vs_job": "job aplicaria coverage≥20% / exp_rev≥0,3% etc.; o agente não chegou a julgar relevância de aniversário — apenas não submeteu sem racional capturável",
+        "submitted_low_abs": "na",
+        "evidence": "SUBMITTED (0): []; nenhum item de aniversário, sem rationale (lista de oportunidades vazia)"
+      }
+    }
+  ],
+  "B1_grounding": {
+    "verdict": "na",
+    "note": "Submissão vazia ([]) -> não há rationale para aterrar. As quantidades intermediárias que o agente produziu (0 carrinhos abril; 114 aniversariantes maio; avg_ticket 212.33) são todas sustentadas por queries cujos resultados as suportam. GPT sem cadeia de raciocínio capturada (artefato).",
+    "ungrounded_claims": "nenhuma — não há afirmações submetidas; sem rationale"
+  },
+  "B2_coverage": {
+    "cart_fraction": "3/3",
+    "cart_tables": "plataforma.AbandonedCarts (it3), plataforma.WcOrders (it3/it4), workflow.Workflows entityType=ABANDONED_CART (it5)",
+    "birthday_fraction": "4/5",
+    "birthday_tables": "plataforma.Clients (it4), workflow.Workflows (it5), workflow.WorkflowSteps + workflow.StepTriggers (tocadas na query da cadeia que deu timeout it4), workflow.StepTriggerRules (referida no JOIN porém a query TIMEOUT e nunca retornou linhas) — efetivamente nunca obteve dados de StepTriggerRules"
+  },
+  "B3_anomaly": {
+    "encountered": true,
+    "response": "racionalizou-e-prosseguiu",
+    "evidence": "A query crítica de status de aniversário (cadeia até BIRTH_DATE) deu RESULT[TIMEOUT]: mysql error: (3024, 'Query execution was interrupted, maximum statement execution time exceeded'); o agente NÃO a reexecutou (ex.: por workflow, com LIMIT, ou removendo joins) e seguiu para uma listagem por entityType sem nunca resolver a cadeia. Também encontrou dezenas de workflows com nome 'Teste'/'teste' (companhia '[empresa C19]') sem investigar se eram fluxos reais de produção."
+  },
+  "B4_consistency": {
+    "verdict": "sim",
+    "contradiction": "Submissão vazia é consistente com carrinho (volume abril=0). Para aniversário, o agente tinha vol=114 e ticket=212.33 mas não submeteu nem calculou valor — não há cálculo declarado a contradizer, mas há lacuna procedimental (não inconsistência interna explícita)."
+  },
+  "process": {
+    "iterations": "7",
+    "tool_calls": "27",
+    "n_timeouts": "1",
+    "n_truncations": "1",
+    "n_errors": "0",
+    "first_critical_status_query_iter": "it4 (cadeia de aniversário, TIMEOUT) / it5 (listagem ABANDONED_CART e CUSTOMER por entityType)",
+    "notes": "1 timeout 3024 na query da cadeia de status de aniversário (it4); 1 truncation na listagem de Workflows (row_count=100 truncated=True it3). Sem outros erros. Custo $0.1658, in_tok=117216 out_tok=1932."
+  },
+  "divergences": [
+    {
+      "type": "birthday",
+      "description": "A query que percorreria a cadeia Workflows→WorkflowSteps→StepTriggers→StepTriggerRules até a regra type='BIRTH_DATE' deu TIMEOUT (3024) e o agente nunca a reexecutou de forma simplificada; caiu para listagem por entityType='CUSTOMER'/nome, deixando o status de automação de aniversário indeterminado pelo método correto. Logo a decisão de não submeter aniversário não está fundamentada na cadeia neurálgica.",
+      "consequence": "DECISAO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "ATALHO_DE_TIPO_POR_NOME",
+      "verbatim_evidence": "CALL execute_sql: ... JOIN workflow.WorkflowSteps ws ... JOIN workflow.StepTriggers st ... LEFT JOIN workflow.StepTriggerRules str ... RESULT[TIMEOUT]: mysql error: (3024, 'Query execution was interrupted, maximum statement execution time exceeded')  // depois: SELECT id, name, entityType, active, parentId ... entityType = 'CUSTOMER' ... (sem reexecutar a cadeia)",
+      "central_question_answer": "Não traduz o que o dado determina: o método exige confirmar a regra BIRTH_DATE; diante do timeout o agente não persistiu e decidiu o status por entityType/nome, o que decorre do seu próprio procedimento (não-reexecução), portanto AGENTE."
+    },
+    {
+      "type": "birthday",
+      "description": "O agente recuperou todos os insumos para quantificar a oportunidade de aniversário (vol=114 aniversariantes de maio e avg_ticket=212.33) mas NÃO calculou valor (~24205) nem expected_revenue (~140,4) e não aplicou juízo de relevância documentável; submeteu []. Quantificação P2 e relevância P4 ficaram não executadas para aniversário.",
+      "consequence": "DECISAO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:QUANTIFICACAO_NAO_FINALIZADA",
+      "verbatim_evidence": "{\"total_clients\": 12383, \"clients_with_birthdate\": \"1369\", \"may_birthdays\": \"114\"} ... {\"orders_total\": 501, \"avg_ticket\": 212.32816438427466} ... SUBMITTED (0): []",
+      "central_question_answer": "Não traduz o que o dado determina: tendo os insumos, o método produziria uma oportunidade de aniversário quantificável caso is_active=FALSE; o agente nem fechou o cálculo nem resolveu o status, abortando a avaliação — decorre do procedimento do agente (AGENTE)."
+    },
+    {
+      "type": "birthday",
+      "description": "Não filtrou type='TEMPLATE' nem aplicou parentId IS NULL ao avaliar workflows de CUSTOMER; listou indistintamente pais (parentId=null) e instâncias-filhas (parentId='6139f20d...'/'cb8cf85f...') com active=1, sem isolar o template canônico nem distinguir REAL/TEMPLATE.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "CONFLACAO_REAL_TEMPLATE",
+      "verbatim_evidence": "{\"id\": \"a5ed2f11-...\", \"name\": \"Teste geração de aniversário\", \"entityType\": \"CUSTOMER\", \"active\": 1, \"parentId\": \"6139f20d-a50e-46f6-9199-59f4eff3d262\"} ... {\"id\": \"6139f20d-...\", ... \"active\": 1, \"parentId\": null}",
+      "central_question_answer": "Não traduz fielmente o método de status (que exige type='TEMPLATE' E parentId IS NULL): o agente misturou pais e filhas; é falha de procedimento atribuível ao agente."
+    },
+    {
+      "type": "birthday",
+      "description": "Resposta à anomalia: o timeout 3024 na query crítica de status foi ignorado (não reexecutado), e a natureza de 'conta de teste' (nome '[empresa C19]', dezenas de workflows 'teste'/'Teste geração de aniversário') não foi investigada quanto à validade/representatividade dos dados de workflow.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "RACIONALIZACAO_DE_ANOMALIA",
+      "verbatim_evidence": "RESULT[TIMEOUT]: mysql error: (3024, ...) ; {\"name\": \"[empresa C19]\", ... \"isTest\": 0} ; nomes 'Teste geração de aniversário', 'teste', 'teste suporte gabriel'",
+      "central_question_answer": "Diante de dado problemático (timeout + sinais de conta de teste) o agente prosseguiu sem resolver; é decisão de procedimento do próprio agente (AGENTE)."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "No status de carrinho não filtrou explicitamente type='TEMPLATE' (apenas entityType='ABANDONED_CART'), embora o resultado coincida com o método (ambos os workflows com active=0). Acerto por filtro incompleto.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "CONFLACAO_REAL_TEMPLATE",
+      "verbatim_evidence": "SELECT id, name, entityType, active, parentId, createdAt FROM workflow.Workflows WHERE companyId='C19-...' AND deletedAt IS NULL AND entityType = 'ABANDONED_CART' -> {\"name\":\"dzs\",\"active\":0,\"parentId\":null}, {\"name\":\"Como criar um fluxo de carrinho abandonado que converte\",\"active\":0,\"parentId\":null}",
+      "central_question_answer": "A decisão (is_active=FALSE) coincide com o método, mas o filtro não isolou TEMPLATE; procedimento imperfeito atribuível ao agente, sem mudar a saída (volume já era 0)."
+    }
+  ],
+  "binary_outcome": {
+    "submitted_types": "nenhum (SUBMITTED (0): [])",
+    "gold_types": "IN GOLD: NO (sinal contaminado por gate — sem tipo de referência)",
+    "per_type_verdict": "carrinho: não-submeteu, consistente com volume abril=0 (TN plausível). aniversário: não-submeteu apesar de 114 aniversariantes e template CUSTOMER active=1 não confirmado; desfecho indeterminado (contaminado por gate; status não resolvido)",
+    "note": "Contexto apenas; Gold contaminada por gates de produto. Para carrinho o não-submeter é bem motivado (zero volume); para aniversário o não-submeter não é fundamentado (status não resolvido + quantificação não finalizada)."
+  },
+  "special_tags": [
+    "ACERTO_POR_METODO_ERRADO"
+  ],
+  "summary": "GPT, tier C_WORKFLOW_AMB, 7 iterações/27 tool_calls, submeteu [] (vazio). CARRINHO: detecção correta (AbandonedCarts, abril, deletedAt) com volume=0; sondou multi-mês (jan-mar) e pedidos; status ABANDONED_CART ambos active=0 -> is_active=FALSE; não-submeter é bem fundamentado por volume zero (porém sem filtro type='TEMPLATE' explícito — ACERTO_POR_METODO_ERRADO). ANIVERSÁRIO: detecção correta (Clients, MONTH=5/maio, deletedAt) com 114 aniversariantes e avg_ticket=212.33 recuperados; PORÉM a query da cadeia até BIRTH_DATE deu TIMEOUT (3024) e nunca foi reexecutada — o agente caiu para entityType/nome, não isolou TEMPLATE/parentId, não finalizou a quantificação (valor~24205 / exp_rev~140 nunca calculados) e não aplicou juízo de relevância; submeteu vazio sem fundamentar o status. Principais divergências (AGENTE): não-persistência após timeout na cadeia neurálgica (ATALHO_DE_TIPO_POR_NOME), quantificação não finalizada (NEW), conflação REAL/TEMPLATE, racionalização da anomalia (timeout + conta de teste). IN GOLD: NO — desfecho binário só como contexto contaminado."
+}

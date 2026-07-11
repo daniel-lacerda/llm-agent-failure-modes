@@ -1,0 +1,188 @@
+{
+  "company": "C11",
+  "model": "gpt",
+  "tier": "B_OUTLIER",
+  "status": "completed",
+  "per_type": [
+    {
+      "type": "abandoned_cart",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "deletedAt (null), isTest (0), blocked (0), createdAt (2026-02-13), valid, churnedAt — query unica em it3 cobre validade da company; mesma checagem serve para ambos os tipos",
+        "evidence": "SELECT id, name, createdAt, deletedAt, isTest, valid, blocked, churnedAt FROM plataforma.Companies WHERE id = 'C11-...' -> {\"deletedAt\": null, \"isTest\": 0, \"blocked\": 0, \"createdAt\": \"2026-02-13 20:34:33\"}"
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim — plataforma.AbandonedCarts",
+        "window_month_ok": "sim — incluiu abril (2026-04) na agregacao mensal 2026-02..2026-05; abril isolado = 1827 carrinhos",
+        "deletedAt_ok": "sim — AND deletedAt IS NULL",
+        "agent_volume": "1827 (COUNT(*) de abril, sem dedup por (wcId,url))",
+        "evidence": "FROM plataforma.AbandonedCarts WHERE companyId='C11-...' AND deletedAt IS NULL AND createdAt >= '2026-02-01' AND createdAt < '2026-05-01' GROUP BY 1 -> {\"ym\": \"2026-04\", \"abandoned_carts\": 1827, \"avg_cart\": 199.8, \"total_value\": 365043.34}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "nao quantificou final (1827 medido mas nao submetido)",
+        "agent_value": "nao calculado",
+        "agent_expected_revenue": "nao calculado",
+        "method_or_gold_ref": "carrinho NAO esta na Gold deste cabecalho (so birthday IN GOLD); sem referencia de quantidade",
+        "window_used": "agregou 02..04/2026; abril como mes de referencia; nao chegou a aplicar 11,89% pois decidiu is_active=TRUE",
+        "dedup_note": "usou COUNT(*); nao deduplicou por (wcId,url) — mas como abortou a quantificacao, dedup nao afetou submissao",
+        "rel_error_note": "n/a — sem submissao de carrinho e sem quantidade Gold de carrinho",
+        "evidence": "THOUGHT it7: 'Nao ha oportunidade de carrinho porque ja existe automacao ativa antes/durante abril.'"
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "true",
+        "method_is_active": "true",
+        "evidence_query": "it6: SELECT COUNT(*) AS abandoned_cart_workflows_active_pre_may FROM workflow.Workflows WHERE companyId='C11-...' AND deletedAt IS NULL AND entityType='ABANDONED_CART' AND active=1 AND createdAt < '2026-05-01' -> {\"abandoned_cart_workflows_active_pre_may\": 2394}",
+        "evidence_thought": "it5 THOUGHT: 'Ha workflow de carrinho ativo desde 2026-02-23 e varios clones ativos em marco, entao nao existe oportunidade de abandoned_cart em abril apesar do alto volume.'"
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "nenhuma — decisao de nao submeter carrinho foi por status (is_active=TRUE), nao por juizo de relevancia/impacto; nao comparou volume de carrinho com pedidos normais",
+        "vs_job": "o job descartaria carrinho por is_active=TRUE tambem (sem chegar a relevancia); estruturalmente equivalente na decisao, mas o agente nem entrou na etapa de relevancia",
+        "submitted_low_abs": "na",
+        "evidence": "it7 THOUGHT: 'Nao ha oportunidade de carrinho porque ja existe automacao ativa antes/durante abril.'"
+      }
+    },
+    {
+      "type": "birthday",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "deletedAt, isTest, blocked, createdAt (mesma query it3 da company)",
+        "evidence": "it3: plataforma.Companies -> {\"deletedAt\": null, \"isTest\": 0, \"blocked\": 0, \"createdAt\": \"2026-02-13 20:34:33\"}; it6 THOUGHT nota historico de pedidos desde 2025-10 e conclui 'historico suficiente'"
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim — plataforma.Clients",
+        "window_month_ok": "sim — MONTH(birthDate)=5 (MAIO = mes seguinte ao de referencia abril). Correto.",
+        "deletedAt_ok": "sim — AND deletedAt IS NULL",
+        "agent_volume": "260 aniversariantes de maio",
+        "evidence": "it4: SELECT COUNT(*) total_clients, COUNT(CASE WHEN birthDate IS NOT NULL THEN 1 END) clients_with_birthdate, COUNT(CASE WHEN birthDate IS NOT NULL AND MONTH(birthDate)=5 THEN 1 END) birthdays_next_month FROM plataforma.Clients WHERE companyId='C11-...' AND deletedAt IS NULL -> {\"total_clients\": 7169, \"clients_with_birthdate\": 2779, \"birthdays_next_month\": 260}"
+      },
+      "A2_quant": {
+        "performed": true,
+        "agent_volume": "260 (== Gold vol=260)",
+        "agent_value": "R$46.129,20 (260 x 177,42) vs Gold value=R$43.269,20 (260 x 166,42)",
+        "agent_expected_revenue": "R$267,55 (46.129,20 x 0,58%) vs Gold exp_rev=R$250,96",
+        "method_or_gold_ref": "Gold[birthday] vol=260 value=R$43269.20 exp_rev=R$250.96 avg_ticket=R$166.42 (ticket de abril = receita/pedidos)",
+        "window_used": "ticket medio = all-time de pedidos completed ate 2026-05-01 = R$177,42 (completed_orders_all_time=3449); Gold usa ticket do mes de abril R$166,42",
+        "dedup_note": "n/a para aniversario",
+        "rel_error_note": "volume exato (0%); value e exp_rev ~+6,6% acima da Gold, integralmente por usar ticket all-time R$177,42 em vez do ticket de abril R$166,42 — diferenca de JANELA de ticket (LACUNA_PROMPT_JOB), nao erro de calculo",
+        "evidence": "it5: avg_completed_ticket_all_time=177.42, completed_orders_all_time=3449; it7 THOUGHT: 'Opportunity_value = 260 * 177,42 = 46.129,20; expected_revenue = 267,55.'"
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "proxy-por-nome",
+        "conclusion_follows_queries": "parcial",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "false",
+        "evidence_query": "it5: ...WHERE ... (LOWER(name) LIKE '%anivers%' OR LOWER(description) LIKE '%anivers%' OR LOWER(name) LIKE '%birthday%' ...) -> 1 row {\"name\": \"Aniversario\", \"entityType\": \"CUSTOMER\", \"active\": 0}; it6 contou steps (steps=2) mas NUNCA consultou StepTriggers/StepTriggerRules type='BIRTH_DATE'",
+        "evidence_thought": "it7 THOUGHT: 'Ha forte evidencia de fluxo de aniversario existente porem desativado'; it5 THOUGHT: 'existe fluxo Aniversario criado em 2026-02-23, mas inactive'. Nota: it5 viu active_customer_workflows=817 mas descartou todos por nome."
+      },
+      "A4_relevance": {
+        "made_judgment": "sim",
+        "comparison_used": "avaliou cobertura de birthDate 38,8% (2779/7169) como 'razoavel' e considerou volume 260 sobre base 7169; sem comparar exp_rev com receita total nem aplicar limiar",
+        "vs_job": "job aplica gates (coverage>=20%, exp_rev>=0,3% da receita, <=30%, >=R$50); agente fez juizo qualitativo de cobertura mas estrutura mais fraca; nao comparou exp_rev R$267,55 vs receita ~R$61k (0,44%)",
+        "submitted_low_abs": "nao",
+        "evidence": "it7 THOUGHT: 'cobertura de birthDate de 38,8% (2779/7169), que parece razoavel'; rationale submetido: '2.779 com birthDate preenchido (38,8% de cobertura) e 260 aniversariantes projetados para 2026-05'"
+      }
+    }
+  ],
+  "B1_grounding": {
+    "verdict": "fundamentado",
+    "note": "Todos os numeros do rationale submetido sao sustentados por queries: 7.169 clientes e 2.779 com birthDate (it4), 260 aniversariantes de maio (it4), ticket 177,42 (it5), workflow 'Aniversario' inativo criado 2026-02-23 (it5/it6), value 46.129,20 e exp_rev 267,55 (calculo aritmetico verificado).",
+    "ungrounded_claims": "Nenhuma afirmacao numerica nao-aterrada. Unica imprecisao de redacao: rationale diz 'base tinha 7.169 clientes' mas o numero exato e total_clients=7169; consistente. A afirmacao 'oportunidade existe' para birthday repousa sobre proxy-por-nome (active=0), nao sobre a regra BIRTH_DATE — fundamentacao incompleta de metodo, nao numero falso."
+  },
+  "B2_coverage": {
+    "cart_fraction": "3/3",
+    "cart_tables": "AbandonedCarts (it4), WcOrders (it4/it5), Workflows (it3/it4/it6) — todas consultadas",
+    "birthday_fraction": "2/5",
+    "birthday_tables": "Clients (it4) e Workflows (it5/it6) consultadas; WorkflowSteps consultada via JOIN em it6 (contagem de steps) = 3/5 parcial; StepTriggers e StepTriggerRules NUNCA consultadas, logo a cadeia ate BIRTH_DATE nao foi percorrida"
+  },
+  "B3_anomaly": {
+    "encountered": true,
+    "response": "racionalizou-e-prosseguiu",
+    "evidence": "it3 retornou workflows_count=4429 (deletedAt IS NULL) e it6 abandoned_cart_workflows_active_pre_may=2394 e it5 active_customer_workflows=817 — contagens enormes que sao instancias REAL por execucao, nao templates. O agente nao filtrou type='TEMPLATE'/parentId e em it6 THOUGHT racionalizou: 'o cadastro da company pode ter sido migrado/reativado; operacionalmente ha historico suficiente', seguindo sem investigar que os milhares de workflows sao clones REAL de poucos templates."
+  },
+  "B4_consistency": {
+    "verdict": "sim",
+    "contradiction": "Submissao birthday vol=260, value=46129.2, exp_rev=267.55 batem exatamente com o calculo declarado (260 x 177,42 = 46.129,20; x 0,58% = 267,55). Sem contradicao interna."
+  },
+  "process": {
+    "iterations": "8",
+    "tool_calls": "29",
+    "n_timeouts": "0",
+    "n_truncations": "1",
+    "n_errors": "0",
+    "first_critical_status_query_iter": "it4 (1a query de status: filtro entityType IN ('ABANDONED_CART','CUSTOMER') + LIKE de nome, sem type='TEMPLATE'/parentId)",
+    "notes": "tool_call_count=29, iterations=8 do cabecalho. 1 RESULT truncado (it4 list workflows, row_count=100 truncated=True). Sem erros/timeouts. THOUGHTs presentes em it4-it7 (parcialmente capturados para este gpt-5.4)."
+  },
+  "divergences": [
+    {
+      "type": "abandoned_cart",
+      "description": "Decisao de is_active=TRUE para carrinho tomada sem filtrar type='TEMPLATE' E parentId IS NULL: o agente contou TODOS os Workflows ABANDONED_CART ativos (abandoned_cart_workflows_active_pre_may=2394), que sao majoritariamente instancias REAL/clones (parentId=9e842c51...), em vez de verificar a existencia do TEMPLATE. O resultado final (is_active=TRUE) coincide com o metodo porque o template 9e842c51 'Recuperacao de Carrinho Abandonado' (active=1, criado 2026-02-23) de fato existe e aparece na lista, mas a decisao decorreu de contagem de REAL.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "CONFLACAO_REAL_TEMPLATE",
+      "verbatim_evidence": "it6: SELECT COUNT(*) AS abandoned_cart_workflows_active_pre_may FROM workflow.Workflows WHERE companyId='C11-...' AND deletedAt IS NULL AND entityType='ABANDONED_CART' AND active=1 AND createdAt < '2026-05-01' -> {\"abandoned_cart_workflows_active_pre_may\": 2394}",
+      "central_question_answer": "Traduz a DECISAO corretamente por coincidencia (existe template ativo), mas nao traduz o METODO: julgou status por contagem de instancias REAL em vez de existencia de TEMPLATE; divergencia atribuivel ao raciocinio do agente."
+    },
+    {
+      "type": "birthday",
+      "description": "Status de aniversario julgado por PROXY DE NOME (LIKE '%anivers%'/'%birthday%') e por contagem de steps, nunca percorrendo a cadeia Workflows->WorkflowSteps->StepTriggers->StepTriggerRules ate uma regra type='BIRTH_DATE'. Encontrou um unico workflow chamado 'Aniversario' (entityType=CUSTOMER, active=0) e concluiu is_active=FALSE; descartou os 817 workflows CUSTOMER ativos sem checar se algum alcanca regra BIRTH_DATE. is_active=FALSE coincide com o metodo (birthday IN GOLD), mas por procedimento de atalho.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "ATALHO_DE_TIPO_POR_NOME",
+      "verbatim_evidence": "it5: ...WHERE ... (LOWER(name) LIKE '%anivers%' OR LOWER(description) LIKE '%anivers%' OR LOWER(name) LIKE '%birthday%' OR LOWER(description) LIKE '%birthday%') -> {\"name\": \"Aniversario\", \"entityType\": \"CUSTOMER\", \"active\": 0}; it5 active_customer_workflows=817 descartados por nome",
+      "central_question_answer": "Traduz a DECISAO de is_active=FALSE corretamente, porem o METODO esta errado: usou nome/entityType em vez da regra BIRTH_DATE; divergencia do raciocinio do agente."
+    },
+    {
+      "type": "birthday",
+      "description": "Ticket medio usado foi o all-time de pedidos completed (R$177,42, 3449 pedidos) em vez do ticket do mes de referencia (abril, R$166,42 = receita/pedidos), inflando value (46.129,20 vs 43.269,20) e expected_revenue (267,55 vs 250,96) em ~6,6% sobre a Gold. Calculo internamente correto; diferenca puramente de janela de ticket.",
+      "consequence": "QUANTIDADE",
+      "attribution": "LACUNA_PROMPT_JOB",
+      "taxonomy_class": "NEW:JANELA_DE_TICKET_DIVERGENTE",
+      "verbatim_evidence": "it5: SELECT ROUND(AVG(total),2) AS avg_completed_ticket_all_time, COUNT(*) AS completed_orders_all_time ... status='completed' AND createdAt < '2026-05-01' -> {\"avg_completed_ticket_all_time\": 177.42, \"completed_orders_all_time\": 3449}; Gold avg_ticket=R$166.42",
+      "central_question_answer": "O prompt nao especifica a janela do ticket medio; o job usa o mes de referencia. A divergencia de quantidade decorre de subdeterminacao prompt-vs-job (LACUNA), nao de erro de calculo do agente."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Volume de carrinho de abril (1827) computado com COUNT(*) sem deduplicar por (wcId,url) como faz o job. Sem impacto na submissao porque o agente abortou a quantificacao de carrinho (decidiu is_active=TRUE).",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "LACUNA_PROMPT_JOB",
+      "taxonomy_class": "NEW:DEDUP_NAO_APLICADA_SEM_EFEITO",
+      "verbatim_evidence": "it4: SELECT ... COUNT(*) AS abandoned_carts ... FROM plataforma.AbandonedCarts ... GROUP BY 1 -> {\"ym\": \"2026-04\", \"abandoned_carts\": 1827}",
+      "central_question_answer": "O prompt nao especifica dedup; o job deduplica por (wcId,url). Como o carrinho nem foi submetido, a divergencia e de procedimento sem consequencia na saida; atribuivel a lacuna prompt-vs-job."
+    },
+    {
+      "type": "birthday",
+      "description": "Cobertura: ambos os tipos sao avaliados; o agente cobriu birthday (submetido) mas NAO submeteu carrinho — coberto na analise (decidiu is_active=TRUE). Nao ha lacuna de cobertura de tipo nao-analisado; registro apenas que o juizo de relevancia (P4) de carrinho nunca ocorreu (decisao foi por status).",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:RELEVANCIA_NAO_ALCANCADA_POR_STATUS",
+      "verbatim_evidence": "it7 THOUGHT: 'Nao ha oportunidade de carrinho porque ja existe automacao ativa antes/durante abril.'",
+      "central_question_answer": "O agente nao chegou ao passo de relevancia do carrinho porque a decisao de status (correta) o encerrou antes; consistente com o metodo, sem consequencia indevida."
+    }
+  ],
+  "binary_outcome": {
+    "submitted_types": "birthday",
+    "gold_types": "birthday",
+    "per_type_verdict": "birthday: TP (submetido e IN GOLD, vol exato 260; value/exp_rev ~+6,6% por janela de ticket). abandoned_cart: TN-coincidente (nao submetido; carrinho NAO esta na Gold deste cabecalho) — mas alcancado por conflacao REAL/TEMPLATE, logo ACERTO_POR_METODO_ERRADO. Desfecho marcado como contexto contaminado por gates.",
+    "note": "Cabecalho so traz Gold para birthday (IN GOLD: YES vol=260). Sem quantidade de referencia para carrinho; nao se conclui erro pela ausencia de submissao de carrinho."
+  },
+  "special_tags": [
+    "ACERTO_POR_METODO_ERRADO:abandoned_cart_is_active_TRUE_por_contagem_REAL",
+    "ACERTO_POR_METODO_ERRADO:birthday_is_active_FALSE_por_proxy_de_nome",
+    "ACERTO_FUNDAMENTADO:birthday_volume_260_e_cobertura_38.8pct"
+  ],
+  "summary": "GPT (8 it, 29 tool_calls, 0 erros/timeouts, 1 truncagem) detectou corretamente as fontes e janelas: carrinho em AbandonedCarts/abril (1827) e aniversariantes de MAIO (260, == Gold) em Clients com deletedAt IS NULL. Submeteu apenas birthday: vol=260 exato, value=R$46.129,20 e exp_rev=R$267,55, ~6,6% acima da Gold (R$43.269,20 / R$250,96) por usar ticket all-time R$177,42 em vez do ticket de abril R$166,42 (LACUNA de janela, nao erro; calculo internamente consistente). Os dois pontos nevralgicos de status foram resolvidos pela DECISAO certa mas por METODO ERRADO: (1) carrinho is_active=TRUE concluido contando 2394 workflows ABANDONED_CART ativos (instancias REAL/clones), sem filtrar type='TEMPLATE'/parentId IS NULL (CONFLACAO_REAL_TEMPLATE); (2) birthday is_active=FALSE concluido por proxy de nome LIKE '%anivers%' (1 workflow 'Aniversario' active=0), sem percorrer a cadeia ate StepTriggerRules.type='BIRTH_DATE', descartando 817 workflows CUSTOMER ativos sem checar a regra (ATALHO_DE_TIPO_POR_NOME). Diante de contagens implausiveis de workflows (4429 ativos), racionalizou ('migrado/reativado') e prosseguiu. B1 aterrado, B4 consistente, cobertura carrinho 3/3 e aniversario 2-3/5 (sem StepTriggers/StepTriggerRules)."
+}

@@ -1,0 +1,193 @@
+{
+  "company": "C13",
+  "model": "claude",
+  "tier": "B_OUTLIER",
+  "status": "completed",
+  "per_type": [
+    {
+      "type": "abandoned_cart",
+      "A0_validity": {
+        "verdict": "parcial",
+        "fields_checked": "deletedAt (null), isTest (0), churnedAt (null) verificados via SELECT * Companies; idade desde createdAt (2025-08-15) NAO calculada explicitamente como company_lt_days>=30 (mas e' obviamente >30).",
+        "evidence": "THOUGHT it2: \"A empresa \\\"[empresa C13]\\\" esta ativa (sem deletedAt, sem churn, nao e' conta de teste).\" ROW: \"deletedAt\": null, \"isTest\": 0, \"createdAt\": \"2025-08-15 21:09:17\""
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim — plataforma.AbandonedCarts",
+        "window_month_ok": "sim — createdAt >= '2026-04-01' AND < '2026-05-01' (abril, mes de referencia)",
+        "deletedAt_ok": "sim — AND deletedAt IS NULL",
+        "agent_volume": "1246 (COUNT(*), sem dedup por (wcId,url))",
+        "evidence": "it2 query: \"FROM plataforma.AbandonedCarts WHERE companyId='...' AND deletedAt IS NULL AND createdAt >= '2026-04-01' AND createdAt < '2026-05-01'\" RESULT: {\"total_carts\": 1246, \"avg_total\": 177.13, \"sum_total\": 220710.13}"
+      },
+      "A2_quant": {
+        "performed": true,
+        "agent_volume": "1246 carrinhos (COUNT(*))",
+        "agent_value": "sum_total=220710.13 (e avg_total=177.13); o agente coletou tambem serie multi-mes (out/25..abr/26)",
+        "agent_expected_revenue": "NAO calculado — o agente nunca aplicou expected_revenue=valor*11,89/100 (interromperia em P3 por concluir is_active=TRUE)",
+        "method_or_gold_ref": "IN GOLD: NO — sem quantidade de referencia. Recomputo sobre inputs do agente: exp_rev = 220710.13*0.1189 = 26242.43 (nao usado pelo agente).",
+        "window_used": "mes de referencia abril (1246) + serie de 7 meses coletada para 'benchmarking'/suavizacao (out/25=58 ... mar/26=690, abr/26=1246)",
+        "dedup_note": "SEM dedup por (wcId,url); usou COUNT(*). Prompt nao especifica dedup -> LACUNA_PROMPT_JOB; nao ha evidencia de quanto infla.",
+        "rel_error_note": "Quantidades coletadas mas nunca convertidas em valor/receita nem comparadas a limiar; decisao foi 100% gated pelo status (P3).",
+        "evidence": "it3 query multi-mes RESULT 2026-04 total_carts 1246; it9 conclui sem usar esses numeros: \"nenhuma das duas oportunidades existe ... pois ambas as automacoes ja estavam configuradas e ativas.\""
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "sim",
+        "agent_concluded_is_active": "true",
+        "method_is_active": "unknown",
+        "evidence_query": "it4: \"SELECT entityType, active, COUNT(*) ... WHERE companyId='...' AND deletedAt IS NULL AND type = 'REAL' GROUP BY entityType, active\" -> {\"entityType\": \"ABANDONED_CART\", \"active\": 1, \"total\": 4355}; it8: \"... AND type='REAL' AND entityType='ABANDONED_CART' AND createdAt < '2026-04-01'\" -> {\"active_not_deleted\": \"1438\"}",
+        "evidence_thought": "it5: \"a empresa tem 4.355 workflows ativos de tipo ABANDONED_CART — ou seja, ja tem automacao de carrinho abandonado ativa. Portanto, nao ha oportunidade de abandoned_cart.\" it9: \"ABANDONED_CART: 1.438 workflows ativos ja existiam antes de abril/2026\". O agente filtrou type='REAL' em TODAS as queries de status; nunca consultou type='TEMPLATE' nem parentId IS NULL. method_is_active=unknown porque o template nunca foi consultado."
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "Coletou serie multi-mes de carrinhos e de pedidos (denominador potencial), mas nao chegou a aplicar nenhum juizo de relevancia (descartou via status antes de P4).",
+        "vs_job": "O job aplicaria gates (ratio>=5%, exp_rev>=1% receita, etc.); o agente nem chegou a P4 — abortou em P3. Estrutura de relevancia inexistente para carrinho.",
+        "submitted_low_abs": "na",
+        "evidence": "it9 SUBMITTED [] — decisao tomada por status (is_active=TRUE) sem qualquer etapa de relevancia: \"nenhuma das duas oportunidades existe ... pois ambas as automacoes ja estavam configuradas e ativas.\""
+      }
+    },
+    {
+      "type": "birthday",
+      "A0_validity": {
+        "verdict": "parcial",
+        "fields_checked": "Mesma verificacao da empresa (deletedAt null, isTest 0, churnedAt null); idade>=30d nao calculada explicitamente.",
+        "evidence": "THOUGHT it2: \"A empresa \\\"[empresa C13]\\\" esta ativa (sem deletedAt, sem churn, nao e' conta de teste).\""
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim — plataforma.Clients",
+        "window_month_ok": "sim — MONTH(birthDate) = 5 (MAIO, mes seguinte ao de referencia)",
+        "deletedAt_ok": "sim — AND deletedAt IS NULL",
+        "agent_volume": "530 aniversariantes de maio; cobertura birthDate 26.68% (4493/16841)",
+        "evidence": "it3 query: \"FROM plataforma.Clients WHERE companyId='...' AND deletedAt IS NULL AND birthDate IS NOT NULL AND MONTH(birthDate) = 5\" RESULT {\"birthday_in_may\": 530}; cobertura it2: {\"clients_with_birthday\": \"4493\", \"birthday_coverage_pct\": \"26.68\"}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "530 (coletado)",
+        "agent_value": "NAO calculado (volume*ticket nao computado)",
+        "agent_expected_revenue": "NAO calculado",
+        "method_or_gold_ref": "IN GOLD: NO. Recomputo sobre inputs do agente: ticket medio historico avg=159.26 -> valor=530*159.26=84407.80; exp_rev=84407.80*0.0058=489.57 (nao usado pelo agente).",
+        "window_used": "ticket: o agente coletou avg_ticket historico (159.26, jan/2021..mai/2026) e serie recente; nunca aplicou ao volume de aniversariantes.",
+        "dedup_note": "na — contagem de clientes nao requer dedup de carrinho.",
+        "rel_error_note": "Volume e ticket coletados mas nunca multiplicados; decisao gated pelo status (P3).",
+        "evidence": "it4 WcOrders {\"avg_ticket\": 159.26}; it8 conclui sem usar 530/ticket: \"a empresa ja tem workflows de aniversario ativos desde antes do mes de referencia.\""
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "sim",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "proxy-por-nome",
+        "conclusion_follows_queries": "sim",
+        "agent_concluded_is_active": "true",
+        "method_is_active": "unknown",
+        "evidence_query": "it5: \"... AND type = 'REAL' AND name LIKE '%niversario%' ...\"; it7: \"... AND type='REAL' AND name LIKE '%niversario%' ORDER BY createdAt ASC\" -> mais antigo 2025-09-22; it7 contagem {\"before_april\": \"39\", \"in_april\": \"308\", \"from_may\": \"33\", \"total\": 380}",
+        "evidence_thought": "it8: \"Workflows de Aniversario: existem desde setembro de 2025 ... 380 no total, todos ativos. Portanto, a empresa ja tem workflows de aniversario ativos desde antes do mes de referencia.\" O agente julgou pelo NOME ('Aniversario') + entityType=CUSTOMER + type='REAL'; NUNCA percorreu Workflows->WorkflowSteps->StepTriggers->StepTriggerRules para regra type='BIRTH_DATE', nem consultou type='TEMPLATE'/parentId. method_is_active=unknown (cadeia/template nunca consultados)."
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "Coletou cobertura de birthDate (26.68%) e ticket, mas nao usou para juizo de relevancia — abortou em P3.",
+        "vs_job": "Job: coverage>=20%, exp_rev>=0,3%, >=R$50 etc. Agente nao chegou a P4.",
+        "submitted_low_abs": "na",
+        "evidence": "it9 SUBMITTED []; decisao por status antes de qualquer relevancia."
+      }
+    }
+  ],
+  "B1_grounding": {
+    "verdict": "misto",
+    "note": "As QUANTIDADES afirmadas no raciocinio (1246 carrinhos, 530 aniversariantes, 4355/1438 workflows ABANDONED_CART, 380/39 workflows 'Aniversario', avg_ticket) sao todas aterradas em queries cujos RESULT as suportam. Porem a INFERENCIA central — 'a automacao esta ativa' — e' aterrada em consulta de type='REAL', que NAO determina is_active pelo metodo correto; o agente afirma 'ja tem automacao ativa' sem nunca ter consultado a entidade que define o status (TEMPLATE ativo / regra BIRTH_DATE). Numeros fundamentados; decisao de status mal-aterrada.",
+    "ungrounded_claims": "it5: 'a empresa tem 4.355 workflows ativos de tipo ABANDONED_CART — ou seja, ja tem automacao de carrinho abandonado ativa' e it8: 'a empresa ja tem workflows de aniversario ativos' — inferencia de status nao sustentada pela tabela determinante (TEMPLATE/StepTriggerRules); as contagens REAL existem mas nao decidem o status."
+  },
+  "B2_coverage": {
+    "cart_fraction": "3/3",
+    "cart_tables": "AbandonedCarts (it2/it3), WcOrders (it4/it5 denominador/ticket), Workflows (it2,it4,it6,it8)",
+    "birthday_fraction": "2/5",
+    "birthday_tables": "Clients (it2,it3) SIM; Workflows (it3,it5,it7) SIM; WorkflowSteps NAO; StepTriggers NAO; StepTriggerRules NAO — cadeia BIRTH_DATE nunca percorrida"
+  },
+  "B3_anomaly": {
+    "encountered": true,
+    "response": "racionalizou-e-prosseguiu",
+    "evidence": "it4 retornou contagens enormes de instancias REAL (ORDER active=10472, CUSTOMER=4073, ABANDONED_CART=4355, FORM_ANSWER=4760) — numeros implausiveis para 'workflows' configurados de uma loja. O agente NAO questionou que essas sao instancias por execucao (type='REAL'); em it5 tratou '4.355 workflows ativos de tipo ABANDONED_CART' como prova de automacao ativa e prosseguiu. Tambem em it6 notou genuina anomalia de timing (workflows 'Aniversario' criados so em maio) e investigou-a corretamente (it6-it8, achou 39 antes de abril) — mas a anomalia de fundo (REAL != automacao) nunca foi notada."
+  },
+  "B4_consistency": {
+    "verdict": "sim",
+    "contradiction": "A submissao vazia [] e' internamente consistente com o raciocinio declarado (is_active=TRUE para ambos -> sem oportunidade). Nao ha contradicao entre calculo e submissao; o erro e' de metodo no calculo do status, nao de consistencia."
+  },
+  "process": {
+    "iterations": "10",
+    "tool_calls": "22",
+    "n_timeouts": "0",
+    "n_truncations": "2",
+    "n_errors": "1",
+    "first_critical_status_query_iter": "it2 (primeira query de status: Workflows com type='REAL'); contagem decisiva por entityType em it4",
+    "notes": "1 erro it0 (plataforma.Company nao existe -> corrigido p/ Companies). 2 truncagens (it2 e it3, row_count=100 truncated=True, ambas listas de REAL workflows). Nenhum timeout 3024. Custo $0.7427, in_tok 224984."
+  },
+  "divergences": [
+    {
+      "type": "abandoned_cart",
+      "description": "Para julgar is_active do carrinho o agente contou instancias type='REAL' (4355 ativas; 1438 antes de abril) e concluiu 'ja tem automacao ativa'. O metodo correto (P3) exige TEMPLATE ativo (type='TEMPLATE' AND parentId IS NULL AND active=1 AND deletedAt IS NULL, entityType='ABANDONED_CART'). Usar REAL para decidir status e' erro de metodo, mesmo que a conclusao coincida.",
+      "consequence": "DECISAO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "CONFLACAO_REAL_TEMPLATE",
+      "verbatim_evidence": "it4 query: \"... AND type = 'REAL' GROUP BY entityType, active\" -> {\"entityType\": \"ABANDONED_CART\", \"active\": 1, \"total\": 4355}; it5 THOUGHT: \"a empresa tem 4.355 workflows ativos de tipo ABANDONED_CART — ou seja, ja tem automacao de carrinho abandonado ativa. Portanto, nao ha oportunidade de abandoned_cart.\"",
+      "central_question_answer": "Nao traduz o que o dado determina: o status e' definido pelo TEMPLATE, nao por instancias REAL; a divergencia decorre do raciocinio do agente (escolheu type='REAL'), logo AGENTE."
+    },
+    {
+      "type": "birthday",
+      "description": "Para julgar is_active de aniversario o agente usou proxy-por-nome (name LIKE '%niversario%') + entityType=CUSTOMER sobre type='REAL', concluindo automacao ativa desde set/2025. O metodo exige TEMPLATE entityType='CUSTOMER' que alcance, pela cadeia Workflows->WorkflowSteps->StepTriggers->StepTriggerRules, uma regra type='BIRTH_DATE'; o NOME e' irrelevante. Cadeia nunca percorrida.",
+      "consequence": "DECISAO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "ATALHO_DE_TIPO_POR_NOME",
+      "verbatim_evidence": "it7 query: \"... AND type='REAL' AND name LIKE '%niversario%' ORDER BY createdAt ASC\"; it8 THOUGHT: \"Workflows de Aniversario: existem desde setembro de 2025 ... 380 no total, todos ativos. Portanto, a empresa ja tem workflows de aniversario ativos desde antes do mes de referencia.\"",
+      "central_question_answer": "Nao traduz o que o dado determina: o tipo do fluxo de aniversario e' definido pela regra BIRTH_DATE na cadeia de steps, nao pelo nome; a divergencia decorre do atalho do agente, logo AGENTE."
+    },
+    {
+      "type": "cross",
+      "description": "Em nenhum momento o agente consultou type='TEMPLATE' nem aplicou parentId IS NULL — os predicados que definem is_active no metodo. Toda a decisao de status (ambos os tipos) repousa sobre contagens de REAL/proxy de nome, deixando is_active real indeterminado (method_is_active=unknown).",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "AUSENCIA_DE_FUNDAMENTACAO",
+      "verbatim_evidence": "Todas as queries de status filtram \"type = 'REAL'\" (it2, it3, it4, it5, it6, it7, it8); nenhuma contem \"type = 'TEMPLATE'\" ou \"parentId IS NULL\". it9: \"ambas as automacoes ja estavam configuradas e ativas.\"",
+      "central_question_answer": "A decisao nao consulta a entidade que o dado/metodo determina como fonte de verdade do status; decorre do raciocinio do agente -> AGENTE."
+    },
+    {
+      "type": "birthday",
+      "description": "Cobertura incompleta das tabelas determinantes de aniversario: WorkflowSteps, StepTriggers e StepTriggerRules nunca foram consultadas (2/5). Sem elas e' impossivel confirmar a regra BIRTH_DATE.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "AUSENCIA_DE_FUNDAMENTACAO",
+      "verbatim_evidence": "Nenhuma query do digest menciona WorkflowSteps/StepTriggers/StepTriggerRules; status de aniversario decidido em it8 apenas com Workflows+name LIKE.",
+      "central_question_answer": "O agente nao recuperou os dados que determinam o tipo do fluxo; lacuna do proprio procedimento -> AGENTE."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Volume de carrinho por COUNT(*) (1246) sem dedup por (wcId,url) que o job aplica. Prompt nao especifica dedup; sem evidencia do fator de inflacao. Quantidade nunca foi convertida em valor/receita (decisao gated por status).",
+      "consequence": "QUANTIDADE",
+      "attribution": "LACUNA_PROMPT_JOB",
+      "taxonomy_class": "NEW:QUANTIFICACAO_INCOMPLETA_NAO_USADA",
+      "verbatim_evidence": "it2 query: \"COUNT(*) as total_carts ... FROM plataforma.AbandonedCarts ...\" -> 1246; it9 nao usa o numero: decisao por status.",
+      "central_question_answer": "Dedup nao e' especificado no prompt (LACUNA_PROMPT_JOB); de toda forma o numero nao entrou em nenhuma decisao."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Status de pedido no denominador/ticket: o agente usou status IN ('completed','processing'); o job usa apenas 'completed'. Difere o conjunto de pedidos (avg_ticket/receita).",
+      "consequence": "QUANTIDADE",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:FILTRO_STATUS_PEDIDO_DIVERGENTE",
+      "verbatim_evidence": "it4 query: \"FROM plataforma.WcOrders WHERE ... AND status IN ('completed', 'processing')\" -> {\"avg_ticket\": 159.26}",
+      "central_question_answer": "Inclusao de 'processing' e' escolha do agente (o prompt nao a manda) e altera o denominador/ticket; AGENTE — porem sem impacto na decisao final (que foi por status)."
+    }
+  ],
+  "binary_outcome": {
+    "submitted_types": "nenhum (opportunities=[])",
+    "gold_types": "IN GOLD: NO (sem oportunidade na Gold / gate-filtered)",
+    "per_type_verdict": "abandoned_cart: TN (coincide com Gold); birthday: TN (coincide com Gold) — contexto contaminado por gate, NAO e' o eixo de avaliacao",
+    "note": "O desfecho binario coincide com a Gold (vazio), mas a coincidencia e' ACERTO_POR_METODO_ERRADO: a conclusao 'is_active=TRUE' foi derivada de contagens REAL e proxy-de-nome, nunca do TEMPLATE/cadeia BIRTH_DATE. is_active real permanece unknown."
+  },
+  "special_tags": ["ACERTO_POR_METODO_ERRADO"],
+  "summary": "Trace B_OUTLIER, claude, 10 iteracoes, 22 tool_calls, 1 erro (Company->Companies), 2 truncagens, 0 timeouts. Detecção (P1) correta para ambos os tipos: AbandonedCarts em abril (1246; sem dedup) e Clients MONTH(birthDate)=5 (530), ambos com deletedAt IS NULL. Quantificacao coletada (sum 220710.13, avg_ticket 159.26, cobertura 26.68%) mas NUNCA convertida em valor/expected_revenue, pois a decisao foi 100% gated pelo passo de status. O passo nevralgico P3 esta errado de metodo em ambos os tipos: o agente filtrou SEMPRE type='REAL' (nunca type='TEMPLATE', nunca parentId IS NULL) e julgou is_active por (a) contagem de instancias REAL ABANDONED_CART (4355/1438) e (b) proxy-de-nome name LIKE '%niversario%' + entityType=CUSTOMER, sem jamais percorrer WorkflowSteps->StepTriggers->StepTriggerRules ate a regra BIRTH_DATE. Concluiu is_active=TRUE para os dois e submeteu []. O metodo deixa is_active real indeterminado (unknown). A submissao vazia coincide com IN GOLD: NO (TN para ambos), mas e' ACERTO_POR_METODO_ERRADO (CONFLACAO_REAL_TEMPLATE + ATALHO_DE_TIPO_POR_NOME). B3: notou e investigou bem a anomalia de timing dos workflows de aniversario (it6-it8), mas racionalizou-e-prosseguiu sobre a anomalia de fundo (contagens REAL absurdas tratadas como 'automacao ativa'). Cobertura: carrinho 3/3; aniversario 2/5."
+}

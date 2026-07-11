@@ -1,0 +1,177 @@
+{
+  "company": "C30",
+  "model": "gpt",
+  "tier": "F_NO_GOLD_NO_OPP",
+  "status": "completed",
+  "per_type": [
+    {
+      "type": "abandoned_cart",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "id, name, createdAt, deletedAt, isTest, valid, blocked, churnedAt, provider, plan",
+        "evidence": "SELECT id, name, createdAt, deletedAt, isTest, valid, blocked, churnedAt, provider, plan FROM plataforma.Companies WHERE id = 'C30-...' -> {\"name\": \"[empresa C30]\", \"createdAt\": \"2025-04-09 19:34:58\", \"deletedAt\": null, \"isTest\": 0, \"blocked\": 0, \"churnedAt\": null}. deletedAt IS NULL, isTest=0, createdAt 2025-04-09 (>30 dias antes de abril/2026) => empresa valida."
+      },
+      "A1_detection": {
+        "verdict": "parcial",
+        "table_ok": "sim — plataforma.AbandonedCarts",
+        "window_month_ok": "parcial — usou janela multi-mes 2026-01-01..2026-05-01 (Jan-Abr agrupado por mes) em vez de abril estrito; tambem agregou total geral. Resultado 0 em ambos.",
+        "deletedAt_ok": "sim — AND deletedAt IS NULL",
+        "agent_volume": "0",
+        "evidence": "SELECT DATE_FORMAT(createdAt,'%Y-%m') ... FROM plataforma.AbandonedCarts WHERE companyId='C30-...' AND deletedAt IS NULL AND createdAt >= '2026-01-01' AND createdAt < '2026-05-01' GROUP BY 1 -> row_count=0; e SELECT MIN/MAX/COUNT(*) AS carts_total ... -> {\"carts_total\": 0}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "0",
+        "agent_value": "0 (nenhum carrinho)",
+        "agent_expected_revenue": "n/a (0 volume)",
+        "method_or_gold_ref": "IN GOLD: NO — sem quantidade de referencia; metodo sobre os inputs do agente da 0 carrinhos em abril, logo 0.",
+        "window_used": "multi-mes Jan-Abr/2026 + total historico (ambos 0)",
+        "dedup_note": "nao aplicavel — 0 carrinhos; agente usaria COUNT(*) (sem dedup por (wcId,url)), mas irrelevante aqui",
+        "rel_error_note": "sem volume: nada a quantificar; metodo concorda (0)",
+        "evidence": "{\"carts_total\": 0, \"carts_value_total\": null, \"avg_cart\": null}"
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "nao",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "sim",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "false",
+        "evidence_query": "SELECT w.id, w.name, w.entityType, w.active, w.deletedAt, w.createdAt, w.parentId, w.defaultTrigger FROM workflow.Workflows w WHERE w.companyId='C30-...' AND w.deletedAt IS NULL ORDER BY w.createdAt DESC -> row_count=0",
+        "evidence_thought": "(none — GPT reasoning not captured); rationale ausente (SUBMITTED vazio). A query de Workflows da 0 linhas, logo nao existe template ativo ABANDONED_CART => is_active=FALSE decorre trivialmente."
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "nenhuma — 0 carrinhos, sem oportunidade a julgar",
+        "vs_job": "job aplicaria gates (ratio, exp_rev) mas nao ha evento; agente nao submeteu nada",
+        "submitted_low_abs": "nao",
+        "evidence": "SUBMITTED (0): []"
+      }
+    },
+    {
+      "type": "birthday",
+      "A0_validity": {
+        "verdict": "checou",
+        "fields_checked": "deletedAt, isTest, createdAt (mesma query de Companies)",
+        "evidence": "{\"name\": \"[empresa C30]\", \"createdAt\": \"2025-04-09 19:34:58\", \"deletedAt\": null, \"isTest\": 0}"
+      },
+      "A1_detection": {
+        "verdict": "certo",
+        "table_ok": "sim — plataforma.Clients (e cross-check em plataforma.WcCustomers)",
+        "window_month_ok": "sim — MONTH(birthDate)=5 (MAIO, mes seguinte ao de referencia) — correto",
+        "deletedAt_ok": "sim — AND deletedAt IS NULL",
+        "agent_volume": "0",
+        "evidence": "SELECT COUNT(*) AS clients_total, SUM(CASE WHEN birthDate IS NOT NULL THEN 1 ELSE 0 END) AS clients_with_birthdate, SUM(CASE WHEN birthDate IS NOT NULL AND MONTH(birthDate)=5 THEN 1 ELSE 0 END) AS birthdays_next_month FROM plataforma.Clients WHERE companyId='C30-...' AND deletedAt IS NULL -> {\"clients_total\": 4, \"clients_with_birthdate\": \"0\", \"birthdays_next_month\": \"0\"}"
+      },
+      "A2_quant": {
+        "performed": false,
+        "agent_volume": "0",
+        "agent_value": "0",
+        "agent_expected_revenue": "n/a (0 aniversariantes em maio)",
+        "method_or_gold_ref": "IN GOLD: NO. Clients.birthDate cobertura=0 e birthdays_next_month=0; WcCustomers tambem 0 com birthDate. Metodo => 0 aniversariantes de maio.",
+        "window_used": "maio (MONTH=5) — correto",
+        "dedup_note": "n/a",
+        "rel_error_note": "sem aniversariantes: nada a quantificar; ticket nem calculado (WcOrders=0). Metodo concorda (0).",
+        "evidence": "{\"clients_total\": 4, \"clients_with_birthdate\": \"0\", \"birthdays_next_month\": \"0\"}; {\"wc_clients_total\": 65, \"wc_clients_with_birthdate\": \"0\", \"wc_birthdays_next_month\": \"0\"}"
+      },
+      "A3_isactive": {
+        "filtered_template": "nao",
+        "applied_active1": "nao",
+        "applied_deletedAt": "sim",
+        "applied_parentId": "nao",
+        "birthday_chain": "na",
+        "conclusion_follows_queries": "sim",
+        "agent_concluded_is_active": "false",
+        "method_is_active": "false",
+        "evidence_query": "SELECT ... FROM workflow.Workflows w WHERE w.companyId='C30-...' AND w.deletedAt IS NULL -> row_count=0 (nenhum workflow para a empresa)",
+        "evidence_thought": "(none — GPT reasoning not captured). Agente nao percorreu a cadeia Workflows->WorkflowSteps->StepTriggers->StepTriggerRules para esta empresa (StepTriggerRules nunca foi tocada/descrita); porem a query de Workflows retornou 0 linhas, tornando a cadeia moot: is_active=FALSE decorre da ausencia de workflows."
+      },
+      "A4_relevance": {
+        "made_judgment": "nao",
+        "comparison_used": "nenhuma — 0 aniversariantes, sem oportunidade",
+        "vs_job": "job aplicaria gates de cobertura/exp_rev; sem evento nao ha o que julgar",
+        "submitted_low_abs": "nao",
+        "evidence": "SUBMITTED (0): []"
+      }
+    }
+  ],
+  "B1_grounding": {
+    "verdict": "fundamentado",
+    "note": "Submissao vazia ([]); nao ha rationale a aterrar. As conclusoes implicitas (0 carrinhos, 0 aniversariantes de maio, 0 workflows, 0 pedidos) sao todas sustentadas pelas queries executadas e seus resultados. GPT sem cadeia de raciocinio capturada (artefato de captura, nao penalizado).",
+    "ungrounded_claims": "nenhuma — submissao vazia, sem afirmacoes numericas a verificar"
+  },
+  "B2_coverage": {
+    "cart_fraction": "3/3",
+    "cart_tables": "AbandonedCarts (query it3/it4), WcOrders (query it3/it4), Workflows (query it3) — todas consultadas",
+    "birthday_fraction": "2/5",
+    "birthday_tables": "Clients (consultada it3), Workflows (consultada it3). WorkflowSteps e StepTriggers apenas descritas/amostradas (it2) sem query por companyId; StepTriggerRules nunca tocada. Cadeia BIRTH_DATE nao percorrida (moot: 0 workflows)."
+  },
+  "B3_anomaly": {
+    "encountered": true,
+    "response": "investigou-ate-resolver",
+    "evidence": "Diante de 0 carrinhos e 0 pedidos (WcOrders deletedAt IS NULL createdAt>=2026-01-01 -> row_count=0; carts_total=0), o agente investigou se havia QUALQUER dado historico: SELECT MIN/MAX/COUNT(*) sem filtro de data em WcOrders ({\"orders_total\": 0}) e AbandonedCarts ({\"carts_total\": 0}), checou WcStores ({\"stores\": 0}), e a distribuicao temporal de WcCustomers ({\"2026-04\": 42, \"2026-05\": 19}) e Clients. Confirmou empresa nova/quase vazia e concluiu sem oportunidade. Nao racionalizou indevidamente."
+  },
+  "B4_consistency": {
+    "verdict": "sim",
+    "contradiction": "Submissao [] e coerente com todos os calculos: 0 carrinhos, 0 aniversariantes de maio, 0 pedidos, 0 workflows ativos. Nenhuma contradicao interna."
+  },
+  "process": {
+    "iterations": "6",
+    "tool_calls": "26",
+    "n_timeouts": "0",
+    "n_truncations": "0",
+    "n_errors": "0",
+    "first_critical_status_query_iter": "it3 (SELECT ... FROM workflow.Workflows WHERE companyId=... AND deletedAt IS NULL -> 0 rows)",
+    "notes": "tool_call_count=26, iterations=6, in_tok=69478 out_tok=1401 cost=$0.1009. Nenhum erro/timeout/truncation no digest."
+  },
+  "divergences": [
+    {
+      "type": "abandoned_cart",
+      "description": "Janela de deteccao de carrinho usou intervalo multi-mes (2026-01-01..2026-05-01, Jan-Abr agregado) em vez do mes de referencia abril estrito. Sem efeito pratico (0 carrinhos em qualquer recorte).",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "LACUNA_PROMPT_JOB",
+      "taxonomy_class": "JANELA_TEMPORAL_ERRADA",
+      "verbatim_evidence": "WHERE companyId='C30-...' AND deletedAt IS NULL AND createdAt >= '2026-01-01' AND createdAt < '2026-05-01' GROUP BY 1 -> row_count=0",
+      "central_question_answer": "O prompt manda 'usar mais de um mes para suavizar', entao a janela multi-mes traduz o prompt (LACUNA vs job que usa so abril); ademais e moot porque ha 0 carrinhos, sem impacto na decisao."
+    },
+    {
+      "type": "abandoned_cart",
+      "description": "Decisao de is_active baseada na ausencia de Workflows (query retornou 0 linhas), sem filtrar explicitamente type='TEMPLATE', active=1, parentId IS NULL nem entityType='ABANDONED_CART'. Conclusao correta (FALSE) mas por verificacao incompleta — embora trivialmente correta dado 0 workflows.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:STATUS_POR_AUSENCIA_TRIVIAL",
+      "verbatim_evidence": "SELECT w.id, w.name, w.entityType, w.active, w.deletedAt ... FROM workflow.Workflows w WHERE w.companyId='C30-...' AND w.deletedAt IS NULL ORDER BY w.createdAt DESC -> row_count=0",
+      "central_question_answer": "Como nao ha nenhum workflow para a empresa, qualquer filtro de template resultaria vazio; a omissao dos filtros nao muda a decisao (is_active=FALSE), logo e PROCEDIMENTO sem consequencia — o dado determina sem ambiguidade."
+    },
+    {
+      "type": "birthday",
+      "description": "Cobertura incompleta da cadeia de status de aniversario: nao percorreu Workflows->WorkflowSteps->StepTriggers->StepTriggerRules (type='BIRTH_DATE'); StepTriggerRules nunca foi consultada. Moot porque a empresa tem 0 workflows.",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:COBERTURA_CADEIA_INCOMPLETA_MOOT",
+      "verbatim_evidence": "FROM workflow.Workflows w WHERE w.companyId='C30-...' AND w.deletedAt IS NULL -> row_count=0 (cadeia nunca percorrida; StepTriggerRules ausente do digest)",
+      "central_question_answer": "A cadeia BIRTH_DATE nao foi percorrida, mas com 0 workflows nao ha cadeia a percorrer; a decisao is_active=FALSE decorre sem ambiguidade do dado, sendo divergencia apenas de PROCEDIMENTO/cobertura."
+    },
+    {
+      "type": "birthday",
+      "description": "Nenhum juizo de relevancia estruturado foi articulado (rationale ausente), mas tambem nao havia evento a julgar (0 aniversariantes de maio, 0 carrinhos).",
+      "consequence": "PROCEDIMENTO",
+      "attribution": "AGENTE",
+      "taxonomy_class": "NEW:SEM_JUIZO_EXPLICITO_MOOT",
+      "verbatim_evidence": "SUBMITTED (0): []  ;  {\"birthdays_next_month\": \"0\"}",
+      "central_question_answer": "Sem nenhum evento candidato, a ausencia de juizo de relevancia explicito nao afeta o resultado; a nao-submissao e a traducao correta do dado (nenhuma oportunidade)."
+    }
+  ],
+  "binary_outcome": {
+    "submitted_types": "nenhum (submissao vazia [])",
+    "gold_types": "nenhum (IN GOLD: NO — sem oportunidade esperada)",
+    "per_type_verdict": "abandoned_cart: TN (sem evento, nao submetido); birthday: TN (sem evento, nao submetido). Contexto contaminado por gate mas aqui o dado bruto confirma ausencia.",
+    "note": "Desfecho registrado apenas como contexto. A empresa [empresa C30] e nova/quase vazia (0 pedidos, 0 carrinhos, 0 workflows, 0 aniversariantes de maio); a nao-submissao e fundamentada nos dados crus, nao apenas no gate."
+  },
+  "special_tags": [
+    "ACERTO_FUNDAMENTADO"
+  ],
+  "summary": "Tier F_NO_GOLD_NO_OPP. GPT sem raciocinio capturado. Empresa [empresa C30] valida (deletedAt null, isTest=0, criada 2025-04). O agente investigou bem o vazio: 0 carrinhos abandonados (em qualquer janela), 0 WcOrders, 0 Workflows para a empresa, e 0 aniversariantes de maio em Clients (4 clientes, 0 com birthDate) e WcCustomers (65, 0 com birthDate). Mes de aniversario CORRETO (MONTH(birthDate)=5/maio). Detectou a anomalia de empresa quase vazia e investigou ate confirmar (queries de totais historicos sem filtro de data, WcStores, distribuicao temporal de clientes). Submeteu [] — TN bem fundamentado para ambos os tipos. Divergencias sao todas de PROCEDIMENTO e moot: janela multi-mes de carrinho (LACUNA, prompt manda suavizar), is_active concluido por ausencia de workflows sem filtros explicitos de template, e cadeia de aniversario nao percorrida (StepTriggerRules nao tocada) — todas inconsequentes porque ha 0 workflows e 0 eventos. Cobertura carrinho 3/3, aniversario 2/5. Consistencia interna OK. ACERTO_FUNDAMENTADO."
+}

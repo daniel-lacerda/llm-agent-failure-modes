@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite the thesis below."
+title: "Failure Modes of LLM Agents Translating Business Specifications into Analytical Procedures over Real Corporate Data"
+type: software
+authors:
+  - family-names: "Lacerda Pereira"
+    given-names: "Daniel"
+    email: "daniellacerda2001@gmail.com"
+repository-code: "https://github.com/daniel-lacerda/llm-agent-failure-modes"
+license: MIT
+preferred-citation:
+  type: thesis
+  thesis-type: "Monografia de Especialização (Pós-Graduação Lato Sensu em Ciência de Dados)"
+  title: "Modos de Falha de Agentes LLM ao Traduzir Especificações de Negócio em Procedimentos Analíticos sobre Dados Corporativos Reais: Uma Caracterização Empírica"
+  authors:
+    - family-names: "Lacerda Pereira"
+      given-names: "Daniel"
+  institution:
+    name: "Universidade Federal de Minas Gerais"
+  year: 2026
+  # Orientadora: Prof.ª Michele A. Brandão

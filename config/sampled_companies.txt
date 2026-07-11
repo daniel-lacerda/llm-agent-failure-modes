@@ -1,0 +1,60 @@
+# Empresas amostradas (30).
+# Amostragem estratificada por TIPO DE CENÁRIO (seed=42), com mix balanceado
+# entre presença na Gold (TP-potencial) e ausência (TN-potencial ou FP-tentação):
+#
+#   (A) BORDERLINE          — Gold com expected_revenue R$50-R$200 (perto dos gates)
+#   (D) GOLD_CLEAR          — Gold com expected_revenue >= R$500 (caso fácil de TP)
+#   (B) OUTLIER             — carrinhos com max/avg >= 25x (testa robustez a dados sujos)
+#   (C) WORKFLOW_AMB        — >=5 templates de workflow, maioria inativos (testa filtro)
+#   (E) NO_GOLD_ACTIVE      — não está na Gold, mas TEM flow ativo (TN óbvio se filtrar certo)
+#   (F) NO_GOLD_NO_OPP      — não está na Gold, SEM flow ativo, dados insuficientes (TN sutil)
+#
+# Universo elegível: 1.599 empresas (deletedAt IS NULL, isTest=0, lt_days>=30).
+# Total na Gold de 2026-04 desta amostra: 12/30 (40%).
+#
+# ANONIMIZAÇÃO: os UUIDs reais das empresas foram substituídos pelos pseudônimos
+# C01–C30 (mesma convenção usada nos artefatos de análise em analysis/coding).
+# O arquivo com os identificadores reais é privado e não acompanha o repositório —
+# ver data/DATA_AVAILABILITY.md.
+
+# A_BORDERLINE
+C01
+C02
+C03
+C04
+C05
+
+# D_GOLD_CLEAR
+C06
+C07
+C08
+C09
+C10
+
+# B_OUTLIER
+C11
+C12
+C13
+C14
+C15
+
+# C_WORKFLOW_AMB
+C16
+C17
+C18
+C19
+C20
+
+# E_NO_GOLD_ACTIVE
+C21
+C22
+C23
+C24
+C25
+
+# F_NO_GOLD_NO_OPP
+C26
+C27
+C28
+C29
+C30

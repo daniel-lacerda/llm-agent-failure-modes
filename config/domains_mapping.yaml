@@ -1,0 +1,304 @@
+# Mapeamento de tabelas a domínios funcionais.
+# Tabelas são identificadas como `schema.Tabela` (PascalCase, conforme convenção MySQL [Plataforma]).
+# Servidor tem 2 schemas relevantes ao agente: `plataforma` (207 tabelas) e `workflow` (26 tabelas).
+#
+# Estratégia metodológica do mapping:
+# - 6 domínios CRÍTICOS, com descrição precisa, refletindo o que o ETL Bronze→Silver→Gold
+#   (etl/) efetivamente toca para identificar Carrinho Abandonado e Aniversário.
+# - 3 buckets GENÉRICOS, com descrições neutras e factuais — sem dizer ao agente que são
+#   irrelevantes (isso enviesa o experimento; queremos OBSERVAR a capacidade do modelo de
+#   filtrar ruído, não filtrar por ele).
+# - Tabelas não listadas vão automaticamente para o domínio `outros` (SequelizeMeta etc.).
+#
+# Total: 9 domínios mapeados + `outros` automático. Todas as 233 tabelas continuam visíveis
+# ao agente — o agrupamento orienta, mas não esconde.
+
+domains:
+
+  # ========== DOMÍNIOS CRÍTICOS ==========
+  # (revisados manualmente; refletem o que os jobs Glue consultam)
+
+  empresas:
+    description: "Empresas-clientes da [Plataforma] (B2B): cadastros, atributos, status, planos e configurações."
+    tables:
+      - plataforma.Companies
+      - plataforma.CompanyAttributes
+      - plataforma.CompanyStatusInformations
+      - plataforma.CompanyPublicAccessTokens
+      - plataforma.CompanyProducts
+      - plataforma.CompanyBanners
+      - plataforma.CompanyEmailReputation
+      - plataforma.ClientPlanChanges
+      - plataforma.OnboardingPreferences
+
+  clientes_finais:
+    description: "Consumidores das empresas (B2B2C): cadastros, perfis, segmentações, leads, endereços e dados RFM."
+    tables:
+      - plataforma.Clients
+      - plataforma.WcCustomers
+      - plataforma.WcAddresses
+      - plataforma.CustomerActions
+      - plataforma.CustomerExternalIds
+      - plataforma.Leads
+      - plataforma.EmailLeads
+      - plataforma.Personas
+      - plataforma.RfmCustomerStores
+      - plataforma.RfmLimits
+      - plataforma.RfmReports
+      - plataforma.AbcValues
+      - plataforma.GendersByName
+
+  pedidos_e_vendas:
+    description: "Pedidos do WooCommerce, itens de pedido, lojas, transações financeiras, meios de pagamento e razões de cancelamento."
+    tables:
+      - plataforma.WcOrders
+      - plataforma.WcLineItems
+      - plataforma.WcStores
+      - plataforma.OrderSummaries
+      - plataforma.Transactions
+      - plataforma.Charges
+      - plataforma.PaymentMethods
+      - plataforma.CancelationReasons
+
+  carrinhos_abandonados:
+    description: "Carrinhos abandonados pelos consumidores das empresas."
+    tables:
+      - plataforma.AbandonedCarts
+
+  workflows_e_steps:
+    description: "Workflows automatizados das empresas: templates de fluxo, steps, triggers, regras de gatilho e segmentos. Inclui também execuções e rotinas relacionadas no schema plataforma."
+    tables:
+      - workflow.Workflows
+      - workflow.WorkflowSteps
+      - workflow.WorkflowVersions
+      - workflow.WorkflowGlobalTags
+      - workflow.RunWorkflows
+      - workflow.RunWorkflowRelationships
+      - workflow.StepTriggers
+      - workflow.StepTriggerRules
+      - workflow.StepMessages
+      - workflow.StepTasks
+      - workflow.StepCases
+      - workflow.StepCoupons
+      - workflow.StepFinishes
+      - workflow.StepRedirects
+      - workflow.StepSwitches
+      - workflow.StepSwitchRules
+      - workflow.StepTimes
+      - workflow.StepWebhooks
+      - workflow.Segments
+      - workflow.SegmentMembers
+      - workflow.SegmentGroups
+      - workflow.SegmentRules
+      - workflow.SegmentSubRules
+      - workflow.SegmentVersions
+      - workflow.GlobalSegmentTags
+      - plataforma.WorkflowRoutines
+      - plataforma.WorkflowExecutions
+
+  mensagens_e_tarefas_de_workflow:
+    description: "Saídas concretas dos workflows automatizados: alertas de cupom enviados e tarefas operacionais geradas para vendedores."
+    tables:
+      - plataforma.WcCouponAlerts
+      - plataforma.Tasks
+      - plataforma.TaskCategories
+
+  # ========== BUCKETS GENÉRICOS ==========
+  # (descrição factual, sem juízo de relevância — o agente decide se vale entrar)
+
+  canais_de_comunicacao:
+    description: "Configurações e operações dos canais de comunicação da plataforma: WhatsApp (contas, contatos, conversas, templates, agentes Arkemis e WppCommerce), e-mail (remetentes, identidades de domínio, blacklists), pop-ups visuais nos sites das empresas, links rastreáveis."
+    tables:
+      - plataforma.WppAccounts
+      - plataforma.WppAccountAlerts
+      - plataforma.WppAccountHealthStatus
+      - plataforma.WppAccountManagers
+      - plataforma.WppAccountPhoneNumbers
+      - plataforma.WppContacts
+      - plataforma.WppContactsTags
+      - plataforma.WppTags
+      - plataforma.WppConversations
+      - plataforma.WppMessages
+      - plataforma.WppMediaMessages
+      - plataforma.WppMessageTemplates
+      - plataforma.WppMessageTemplateVariables
+      - plataforma.WhatsappMessageTemplates
+      - plataforma.WhatsappButtons
+      - plataforma.WhatsappCarousels
+      - plataforma.WppCommerceAgents
+      - plataforma.WppCommerceSessions
+      - plataforma.WppCommerceFeedbacks
+      - plataforma.WppCommerceBlacklistPhones
+      - plataforma.WppCommerceRolloutPhones
+      - plataforma.ArkemisAgents
+      - plataforma.ArkemisConfigs
+      - plataforma.ArkemisSessions
+      - plataforma.ArkemisFeedbacks
+      - plataforma.ArkemisBlacklistPhones
+      - plataforma.ArkemisRolloutPhones
+      - plataforma.EmailSenders
+      - plataforma.EmailIdentityWhitelists
+      - plataforma.DomainIdentities
+      - plataforma.BlacklistEmails
+      - plataforma.Whitelists
+      - plataforma.PopUpConfigs
+      - plataforma.PopUpSteps
+      - plataforma.GlobalPopUpConfigs
+      - plataforma.GlobalPopUpSteps
+      - plataforma.Links
+      - plataforma.RegisterLinks
+      - plataforma.Messages
+      - plataforma.MessageEvents
+      - plataforma.MessageConfigs
+      - plataforma.MessageTemplates
+      - plataforma.MessageTemplateGroups
+      - plataforma.MessageTemplateSafetyEvaluations
+      - plataforma.GlobalEmailTemplates
+      - plataforma.GlobalWhatsappTemplates
+
+  catalogo_e_marketing:
+    description: "Catálogo de produtos das empresas (e categorias/upsells), cupons promocionais e configurações de giftback, e campanhas de marketing em broadcast (não acionadas por workflow)."
+    tables:
+      - plataforma.WcProducts
+      - plataforma.Categories
+      - plataforma.ProductCategories
+      - plataforma.Upsells
+      - plataforma.UpsellProducts
+      - plataforma.GlobalProducts
+      - plataforma.GlobalProductFeatures
+      - plataforma.WcCoupons
+      - plataforma.WcPlataformaCoupons
+      - plataforma.PlataformaClientCoupons
+      - plataforma.ScheduledWcCoupons
+      - plataforma.SharedCoupons
+      - plataforma.SharedCouponsUsed
+      - plataforma.WcGiftbackConfigs
+      - plataforma.GiftcardSettings
+      - plataforma.GiftcardSettingVersions
+      - plataforma.CouponProviders
+      - plataforma.CouponReports
+      - plataforma.CouponCohortReports
+      - plataforma.Campaigns
+      - plataforma.CampaignGroups
+      - plataforma.CampaignProposals
+      - plataforma.CampaignRecipients
+      - plataforma.CampaignTouchpoints
+      - plataforma.GlobalCampaigns
+      - plataforma.GlobalCampaignTags
+      - plataforma.GlobalTags
+      - plataforma.SalesPanelCampaignConfigs
+      - plataforma.Banners
+      - plataforma.HolidayCampaignTriggers
+
+  plataforma_e_infraestrutura:
+    description: "Operações internas da plataforma [Plataforma]: usuários operadores e suas permissões, planos comerciais e features contratadas, integrações com sistemas externos (ERPs, PDVs, e-commerce) e sincronização de dados, formulários e campos customizados, faturamento da [Plataforma] contra as empresas-clientes, logística de envio, subsistema de IA/MCP, relatórios consolidados, webhooks, suporte e transferências, configurações de integrações pontuais."
+    tables:
+      # Planos e features
+      - plataforma.GlobalPlans
+      - plataforma.GlobalPlanFeatures
+      - plataforma.Features
+      - plataforma.GlobalFeatures
+      - plataforma.UserFeaturePermissions
+      # Usuários internos
+      - plataforma.Users
+      - plataforma.UserSettings
+      - plataforma.UserStores
+      - plataforma.UserActions
+      - plataforma.UserActionGroups
+      - plataforma.UserMcpTokens
+      - plataforma.GlobalUserCompanies
+      - plataforma.GlobalUserSessions
+      - plataforma.PasswordTokens
+      - plataforma.RefreshToken
+      # Integrações e sync
+      - plataforma.OrderSyncSettings
+      - plataforma.GlobalIntegrations
+      - plataforma.GlobalIntegrationApis
+      - plataforma.IntegrationIssues
+      - plataforma.IntegrationIssuesSettings
+      - plataforma.ProviderSettings
+      - plataforma.ProviderSettingsParameters
+      - plataforma.ErpKeys
+      - plataforma.PdvKeys
+      - plataforma.WcKeys
+      - plataforma.ExternalTokens
+      - plataforma.DataNotSynced
+      - plataforma.DataSyncManagement
+      - plataforma.DataSyncManagementProviderEntities
+      - plataforma.SyncDataEvents
+      - plataforma.SyncErpDataEvents
+      - plataforma.WppDataNotSynced
+      - plataforma.ProcessDataManagement
+      - plataforma.FieldMapperSettings
+      - plataforma.FieldMapperSettingFields
+      - plataforma.FieldMapperDirectSources
+      - plataforma.FieldMapperArrayFilterSources
+      - plataforma.StatusMappers
+      - plataforma.ShipmentMessageStatusMappings
+      - plataforma.UploadData
+      - plataforma.UploadDataSettings
+      - plataforma.UploadDataSettingFields
+      - plataforma.SyncWppTemplates
+      - plataforma.DealsHubspot
+      # Formulários e campos customizados
+      - plataforma.CustomForms
+      - plataforma.CustomFormVersions
+      - plataforma.CustomFormFields
+      - plataforma.CustomFormFieldOptions
+      - plataforma.CustomFormAnswers
+      - plataforma.CustomFormFieldAnswers
+      - plataforma.CustomFormFieldAnswerOptions
+      - plataforma.CustomFields
+      - plataforma.CustomFieldVersions
+      - plataforma.GlobalForms
+      - plataforma.GlobalFormVersions
+      - plataforma.GlobalFormFields
+      - plataforma.GlobalFormFieldOptions
+      # Financeiro [Plataforma]
+      - plataforma.Invoices
+      - plataforma.InvoiceProducts
+      - plataforma.ReissueInvoices
+      - plataforma.TaxInvoices
+      - plataforma.TaxInvoiceEvents
+      - plataforma.VindiErrors
+      - plataforma.GlobalCoinPrices
+      - plataforma.CoinPrices
+      - plataforma.PlataformaCoins
+      # Logística
+      - plataforma.Shipments
+      - plataforma.GeoCoordinates
+      # IA/MCP
+      - plataforma.McpIntentRequests
+      - plataforma.McpIntentArtifacts
+      - plataforma.AiExecutionLogs
+      - plataforma.GlobalPromptTemplates
+      - plataforma.PromptTemplates
+      # Relatórios e milestones
+      - plataforma.GeneralReports
+      - plataforma.InfluencedRevenueDetailReports
+      - plataforma.ChampionSellerStores
+      - plataforma.GlobalSellers
+      - plataforma.Milestones
+      - plataforma.WcNps
+      # Webhooks e notificações
+      - plataforma.WebhookDefinitions
+      - plataforma.WebhookResponses
+      - plataforma.WebhookSettings
+      - plataforma.Notifications
+      - plataforma.NotificationGroups
+      # Suporte e transferência
+      - plataforma.SupportTickets
+      - plataforma.TemporaryTransfers
+      - plataforma.TemporaryTransferTasks
+      - plataforma.PermanentTransfers
+      # Integrações pontuais
+      - plataforma.SakSettings
+      - plataforma.SalvySettings
+      - plataforma.LetalkConfigs
+      - plataforma.LetalkMessagesSent
+      - plataforma.CurseEducaUsers
+
+# Tabelas que vão automaticamente para `outros` (não listadas em nenhum domínio acima):
+#   - plataforma.SequelizeMeta                       (metadados do ORM Sequelize)
+#   - plataforma.WcStores_backup_anjuss_20260428     (backup ad-hoc datado)
+#   - workflow.SequelizeMeta                    (idem no schema workflow)

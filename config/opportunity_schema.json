@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Opportunity",
+  "description": "Schema de uma oportunidade submetida pelo agente. Alinhado com a Gold real `metrics-db.revenue_engine_events` (produzida por etl/revenue_engine_events/job.py). O agente submete os campos primários que importam para identificação; os campos do Gold derivados de contexto de empresa (company_avg_ticket, company_total_orders, etc.) não precisam ser reproduzidos pelo agente — análise qualitativa posterior compara o que ele acertou.",
+  "type": "object",
+  "required": [
+    "company_id",
+    "opportunity_type",
+    "reference_month",
+    "opportunity_volume",
+    "opportunity_value",
+    "expected_revenue"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa (UUID, char(36) no MySQL — plataforma.Companies.id)."
+    },
+    "opportunity_type": {
+      "type": "string",
+      "enum": ["abandoned_cart", "birthday"],
+      "description": "Tipo da oportunidade. Equivale a engine_subtype na Gold (engine_type='workflow', opportunity_type='activation' implícitos no MVP)."
+    },
+    "reference_month": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}$",
+      "description": "Mês de referência YYYY-MM. Deve bater com o mês designado para esta execução."
+    },
+    "opportunity_volume": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Volume da oportunidade. Para abandoned_cart: número de carrinhos abandonados/mês projetados. Para birthday: número de clientes que fazem aniversário no mês seguinte."
+    },
+    "opportunity_value": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Valor monetário potencial total da oportunidade (BRL). Para abandoned_cart: volume × valor_médio_carrinho. Para birthday: volume × ticket_médio_da_empresa."
+    },
+    "expected_revenue": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Receita esperada após aplicar a taxa de conversão de benchmark (BRL). Esperado = opportunity_value × benchmark_conversion / 100."
+    },
+    "rationale": {
+      "type": "string",
+      "description": "(Opcional) Justificativa textual concisa de como o agente identificou e quantificou esta oportunidade. Útil para análise qualitativa posterior — NÃO valida nada no schema."
+    }
+  }
+}

@@ -11,7 +11,7 @@ license: MIT
 preferred-citation:
   type: thesis
   thesis-type: "Monografia de Especialização (Pós-Graduação Lato Sensu em Ciência de Dados)"
-  title: "Modos de Falha de Agentes LLM ao Traduzir Especificações de Negócio em Procedimentos Analíticos sobre Dados Corporativos Reais: Uma Caracterização Empírica"
+  title: "Modos de Desvio de Agentes LLM ao Traduzir Especificações de Negócio em Procedimentos Analíticos sobre Dados Corporativos Reais: Uma caracterização empírica"
   authors:
     - family-names: "Lacerda Pereira"
       given-names: "Daniel"

@@ -17,18 +17,6 @@ data/logs/
 data/results/
 data/private/
 
-# LaTeX build
-thesis/*.aux
-thesis/*.bbl
-thesis/*.blg
-thesis/*.log
-thesis/*.out
-thesis/*.toc
-thesis/*.lof
-thesis/*.lot
-thesis/*.fls
-thesis/*.fdb_latexmk
-thesis/*.synctex.gz
 
 # SO / editor
 .DS_Store

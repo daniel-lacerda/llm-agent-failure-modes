@@ -1,7 +1,7 @@
 # Failure Modes of LLM Agents Translating Business Specifications into Analytical Procedures over Real Corporate Data
 
 This repository contains the implementation, analysis artifacts and thesis
-source of an empirical, qualitative study of how LLM agents fail when they
+of an empirical, qualitative study of how LLM agents fail when they
 translate a business specification written in natural language into analytical
 procedures over a production database. Two frontier models, from distinct
 providers, acted as autonomous agents — a plain ReAct loop over the providers'
@@ -62,7 +62,7 @@ Documentação em português: [README.pt-BR.md](README.pt-BR.md).
 | `analysis/` | Process-fidelity metrics (`process_metrics.py`), outcome metrics, and the `coding/` bundle: protocol, per-trace codings, master table, divergence log (anonymized) |
 | `reference/` | The production PySpark/AWS Glue reference jobs and the business rules specification they implement |
 | `data/` | Not versioned except `DATA_AVAILABILITY.md`; see that file for what is public and what is private |
-| `thesis/` | Complete LaTeX source of the thesis (chapters, appendix, figures, references) |
+| `thesis/` | The defended thesis, final version (PDF) |
 
 ## Reproducibility
 
@@ -106,17 +106,25 @@ statement, the anonymization scheme, and access conditions.
 
 ## Thesis
 
-The full LaTeX source is under [`thesis/`](thesis/). The text is complete and
-under final advisor review; the defense PDF will be added after the defense.
+The final, defended version of the thesis is available as a PDF under
+[`thesis/monografia-modos-de-desvio-de-agentes-llm.pdf`](thesis/monografia-modos-de-desvio-de-agentes-llm.pdf).
+
+> **Modos de Desvio de Agentes LLM ao Traduzir Especificações de Negócio em
+> Procedimentos Analíticos sobre Dados Corporativos Reais: Uma caracterização
+> empírica** — Daniel Lacerda Pereira. Monografia de Especialização,
+> Pós-Graduação *Lato Sensu* em Ciência de Dados, Departamentos de Ciência da
+> Computação e Estatística, Instituto de Ciências Exatas, Universidade Federal
+> de Minas Gerais. Advisor: Prof.ª Michele Amaral Brandão. Belo Horizonte,
+> 2026.
 
 ## Citation
 
 ```bibtex
 @mastersthesis{lacerda2026failuremodes,
   author = {Lacerda Pereira, Daniel},
-  title  = {Modos de Falha de Agentes LLM ao Traduzir Especifica{\c{c}}{\~o}es
+  title  = {Modos de Desvio de Agentes LLM ao Traduzir Especifica{\c{c}}{\~o}es
             de Neg{\'o}cio em Procedimentos Anal{\'i}ticos sobre Dados
-            Corporativos Reais: Uma Caracteriza{\c{c}}{\~a}o Emp{\'i}rica},
+            Corporativos Reais: Uma caracteriza{\c{c}}{\~a}o emp{\'i}rica},
   school = {Universidade Federal de Minas Gerais},
   year   = {2026},
   type   = {Monografia de Especializa{\c{c}}{\~a}o (P{\'o}s-Gradua{\c{c}}{\~a}o

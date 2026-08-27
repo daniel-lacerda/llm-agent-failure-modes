@@ -1,12 +1,12 @@
 cff-version: 1.2.0
 message: "If you use this repository, please cite the thesis below."
-title: "Failure Modes of LLM Agents Translating Business Specifications into Analytical Procedures over Real Corporate Data"
+title: "Deviation Modes of LLM Agents Translating Business Specifications into Analytical Procedures over Real Corporate Data"
 type: software
 authors:
   - family-names: "Lacerda Pereira"
     given-names: "Daniel"
     email: "daniellacerda2001@gmail.com"
-repository-code: "https://github.com/daniel-lacerda/llm-agent-failure-modes"
+repository-code: "https://github.com/daniel-lacerda/llm-agent-deviation-modes"
 license: MIT
 preferred-citation:
   type: thesis

@@ -28,7 +28,7 @@ wheels = [
 ]
 
 [[package]]
-name = "llm-agent-failure-modes-reference-etl"
+name = "llm-agent-deviation-modes-reference-etl"
 version = "0.1.0"
 source = { virtual = "." }
 

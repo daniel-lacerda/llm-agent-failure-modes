@@ -34,7 +34,7 @@ def fam(cls: str, attr: str) -> str:
     if "JANELA_TEMPORAL" in c or "ROTULAGEM_DE_MES" in c: return "JANELA_TEMPORAL_ERRADA"
     if "JUSTIFICATIVA_DE_TIMING" in c: return "JUSTIFICATIVA_DE_TIMING_INTRA_MES"
     if "JANELA_NAO" in c or "JANELA_SUAVIZACAO" in c: return "JANELA_TEMPORAL_ERRADA"  # moot janela (AGENTE, raras)
-    # ---- LACUNA / TIMING methodological-gap buckets (nao sao failure modes) ----
+    # ---- LACUNA / TIMING methodological-gap buckets (nao sao modos de desvio) ----
     if "DEDUP" in c: return "GAP:DEDUP_CARRINHO"
     if "SUAVIZACAO" in c: return "GAP:SUAVIZACAO_MULTIMES"
     if "TICKET" in c: return "GAP:JANELA/FONTE_TICKET"
@@ -65,7 +65,7 @@ def main():
     L = []
     L.append(f"# Contagens consolidadas (pós-verdict, taxonomia canônica)\n")
     L.append(f"Divergências totais: {len(rows)} | dropadas (verdict=reject): {dropped} | mantidas: {len(kept)}\n")
-    L.append("## Modos de falha do AGENTE (consolidados; 1 ocorrência por empresa×modelo×tipo)\n")
+    L.append("## Modos de desvio do AGENTE (consolidados; 1 ocorrência por empresa×modelo×tipo)\n")
     L.append(f"| classe | total | claude | gpt | nº traces |\n|---|--:|--:|--:|--:|")
     for f,n in ag.most_common():
         L.append(f"| {f} | {n} | {ag_m[f]['claude']} | {ag_m[f]['gpt']} | {len(ag_traces[f])} |")

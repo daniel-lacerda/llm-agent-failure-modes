@@ -1,7 +1,7 @@
 [project]
-name = "llm-agent-failure-modes"
+name = "llm-agent-deviation-modes"
 version = "0.1.0"
-description = "Experimento de caracterização de modos de falha de agentes LLM — TCC UFMG (Daniel Lacerda)."
+description = "Experimento de caracterização de modos de desvio de agentes LLM — TCC UFMG (Daniel Lacerda)."
 requires-python = ">=3.14,<3.15"
 
 dependencies = [

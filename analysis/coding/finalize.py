@@ -75,7 +75,7 @@ def main():
             gap["GAP:"+f if not f.startswith("GAP:") and not f.startswith("OUTRO") else f] += 1
     L=["# Contagens consolidadas (FINAL — pós todos os veredictos)\n",
        f"Divergências: {len(div)} | reject dropadas: {len(div)-len(kept)} | revise reatribuídas (AGENTE→LACUNA/TIMING): {reattr} | mantidas: {len(kept)}\n",
-       "## Modos de falha do AGENTE (consolidados)\n",
+       "## Modos de desvio do AGENTE (consolidados)\n",
        "| classe | total | claude | gpt | nº traces |\n|---|--:|--:|--:|--:|"]
     ag_only = {k:v for k,v in ag.items() if not k.startswith(("GAP:","OUTRO"))}
     for f,n in sorted(ag_only.items(), key=lambda kv:-kv[1]):

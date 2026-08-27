@@ -1,9 +1,9 @@
 # Modos de Desvio de Agentes LLM ao Traduzir Especificações de Negócio em Procedimentos Analíticos sobre Dados Corporativos Reais
 
 Este repositório contém a implementação, os artefatos de análise e a
-monografia de um estudo empírico-qualitativo sobre como agentes LLM falham ao
-traduzir uma especificação de negócio escrita em linguagem natural em
-procedimentos analíticos sobre um banco de dados de produção. Dois modelos de
+monografia de um estudo empírico-qualitativo sobre onde e por que agentes LLM
+desviam ao traduzir uma especificação de negócio escrita em linguagem natural
+em procedimentos analíticos sobre um banco de dados de produção. Dois modelos de
 ponta, de fornecedores distintos, atuaram como agentes autônomos — um loop
 ReAct simples sobre os SDKs nativos dos provedores, sem frameworks de
 orquestração — e processaram uma amostra estratificada de 30 empresas-clientes
@@ -11,11 +11,13 @@ de uma plataforma SaaS B2B de CRM (anonimizada aqui e na monografia como
 *[Plataforma]*), totalizando 60 execuções. Em vez de comparar apenas a
 resposta final do agente com a resposta correta, o caminho que cada agente
 percorreu foi reconstruído passo a passo e comparado com o procedimento de
-referência determinístico que opera em produção. A contribuição é uma
-classificação descritiva das falhas observadas, atribuindo cada uma à sua
-origem: o raciocínio do agente, a incompletude da regra escrita, ou dados que
-fogem do padrão que a regra pressupõe. Não se propõe solução nem se estima
-frequência de falha: as falhas são caracterizadas, mostrando onde se
+referência determinístico que opera em produção. Chama-se *desvio* cada ponto
+em que os dois procedimentos diferem, o que não equivale a erro do agente: o
+desvio pode vir do raciocínio do agente, da regra escrita que deixou parte do
+procedimento em aberto, ou de dados que fogem do padrão pressuposto. A
+contribuição é uma classificação descritiva dos desvios observados,
+atribuindo cada um à sua origem. Não se propõe solução nem se estima
+frequência dos desvios: os desvios são caracterizados, mostrando onde se
 concentram e de onde vêm.
 
 Trabalho de conclusão de curso — Pós-Graduação Lato Sensu em Ciência de Dados,
@@ -50,11 +52,11 @@ English documentation: [README.md](README.md).
 - **Avaliação.** Análise de fidelidade de processo: cada um dos 60 traces foi
   codificado passo a passo contra o procedimento de referência (protocolo em
   `analysis/coding/CODING_SPEC.md`), e as divergências foram
-  classificadas em modos de falha atribuídos ao raciocínio do agente, a
+  classificadas em modos de desvio atribuídos ao raciocínio do agente, a
   lacunas da especificação ou a dados atípicos. O bundle
   `analysis/coding/` é a análise autoritativa. As alegações são
   deliberadamente modestas: com N=30 por modelo, o estudo caracteriza modos de
-  falha; não estima sua prevalência.
+  desvio; não estima sua prevalência.
 
 ## Estrutura do repositório
 
@@ -125,7 +127,7 @@ A versão final e defendida da monografia está disponível em PDF em
 ## Citação
 
 ```bibtex
-@mastersthesis{lacerda2026failuremodes,
+@mastersthesis{lacerda2026deviationmodes,
   author = {Lacerda Pereira, Daniel},
   title  = {Modos de Desvio de Agentes LLM ao Traduzir Especifica{\c{c}}{\~o}es
             de Neg{\'o}cio em Procedimentos Anal{\'i}ticos sobre Dados

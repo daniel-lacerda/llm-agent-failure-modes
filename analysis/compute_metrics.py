@@ -16,7 +16,7 @@ Pipeline:
 5. Persiste resultados em `data/results/`:
    - metrics_summary.csv: agregação por modelo × tipo.
    - per_company.csv: granularidade fina (linha por company × model × type).
-   - failure_modes.csv: distribuição de `status` por modelo.
+   - deviation_modes.csv: distribuição de `status` por modelo.
 
 Uso:
     uv run python -m analysis.compute_metrics
@@ -111,7 +111,7 @@ def compute_metrics(
     reference: set[OppKey],
     opportunity_types: list[str],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    """Retorna (summary_by_model_type, per_company, failure_modes)."""
+    """Retorna (summary_by_model_type, per_company, deviation_modes)."""
     # Universo de avaliação: SÓ as empresas que tiveram pelo menos um trace
     # processado (qualquer status). Isso restringe a Gold ao subconjunto
     # comparável — essencial para a comparação com a referência (Gold)
@@ -134,7 +134,7 @@ def compute_metrics(
         lambda: {"tp": 0, "fp": 0, "fn": 0}
     )
     per_company_rows: list[dict[str, Any]] = []
-    failure_modes: dict[tuple[str, str], int] = defaultdict(int)
+    deviation_modes: dict[tuple[str, str], int] = defaultdict(int)
 
     # Mapeamento: (company_id, model) → lista de tipos submetidos.
     submitted_by_pair: dict[tuple[str, str], set[str]] = defaultdict(set)
@@ -144,7 +144,7 @@ def compute_metrics(
         company_id = str(trace["company_id"])
         model = str(trace["model_id"])
         status = str(trace["status"])
-        failure_modes[(model, status)] += 1
+        deviation_modes[(model, status)] += 1
 
         if status != "completed":
             # Não submetidas validas — não contam para precisão/cobertura.
@@ -219,7 +219,7 @@ def compute_metrics(
 
     failure_rows: list[dict[str, Any]] = [
         {"model": m, "status": s, "count": c}
-        for (m, s), c in sorted(failure_modes.items())
+        for (m, s), c in sorted(deviation_modes.items())
     ]
 
     return summary, per_company_rows, failure_rows
@@ -255,13 +255,13 @@ def main() -> None:
     traces = load_traces(traces_dir)
     print(f"traces carregados: {len(traces)}")
 
-    summary, per_company, failure_modes = compute_metrics(
+    summary, per_company, deviation_modes = compute_metrics(
         traces, reference, config.opportunity_types
     )
 
     _write_csv(results_dir / "metrics_summary.csv", summary)
     _write_csv(results_dir / "per_company.csv", per_company)
-    _write_csv(results_dir / "failure_modes.csv", failure_modes)
+    _write_csv(results_dir / "deviation_modes.csv", deviation_modes)
 
     print(f"\nresumo escrito em {results_dir}/")
     for row in summary:

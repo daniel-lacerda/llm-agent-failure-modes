@@ -1,20 +1,22 @@
-# Failure Modes of LLM Agents Translating Business Specifications into Analytical Procedures over Real Corporate Data
+# Deviation Modes of LLM Agents Translating Business Specifications into Analytical Procedures over Real Corporate Data
 
 This repository contains the implementation, analysis artifacts and thesis
-of an empirical, qualitative study of how LLM agents fail when they
-translate a business specification written in natural language into analytical
-procedures over a production database. Two frontier models, from distinct
+of an empirical, qualitative study of where and why LLM agents deviate when
+they translate a business specification written in natural language into
+analytical procedures over a production database. Two frontier models, from distinct
 providers, acted as autonomous agents — a plain ReAct loop over the providers'
 native SDKs, without orchestration frameworks — and processed a stratified
 sample of 30 client companies of a B2B SaaS CRM platform (anonymized here and
 in the thesis as *[Plataforma]*), totaling 60 executions. Instead of comparing
 only the agent's final answer with the correct one, the path each agent
 followed was reconstructed step by step and compared with the deterministic
-reference procedure that operates in production. The contribution is a
-descriptive classification of the observed failures, attributing each to its
-source: the agent's reasoning, the incompleteness of the written rule, or data
-that deviate from the pattern the rule presupposes. No solution is proposed
-and no failure frequency is estimated: the failures are characterized, showing
+reference procedure that operates in production. A *deviation* is each point
+at which the two procedures differ, which is not equivalent to an agent error:
+a deviation may come from the agent's reasoning, from the written rule that
+left part of the procedure open, or from data that depart from the expected
+pattern. The contribution is a descriptive classification of the observed
+deviations, attributing each to its source. No solution is proposed and no
+deviation frequency is estimated: the deviations are characterized, showing
 where they concentrate and where they come from.
 
 *Trabalho de conclusão de curso* — Pós-Graduação Lato Sensu em Ciência de
@@ -47,10 +49,10 @@ Documentação em português: [README.pt-BR.md](README.pt-BR.md).
 - **Evaluation.** Process-fidelity analysis: each of the 60 traces was coded
   step by step against the reference procedure (protocol in
   `analysis/coding/CODING_SPEC.md`), and divergences were classified
-  into failure modes attributed to agent reasoning, specification gaps, or
+  into deviation modes attributed to agent reasoning, specification gaps, or
   atypical data. The `analysis/coding/` bundle is the authoritative
   analysis. Claims are deliberately modest: with N=30 per model the study
-  characterizes failure modes; it does not estimate their prevalence.
+  characterizes deviation modes; it does not estimate their prevalence.
 
 ## Repository structure
 
@@ -120,7 +122,7 @@ The final, defended version of the thesis is available as a PDF under
 ## Citation
 
 ```bibtex
-@mastersthesis{lacerda2026failuremodes,
+@mastersthesis{lacerda2026deviationmodes,
   author = {Lacerda Pereira, Daniel},
   title  = {Modos de Desvio de Agentes LLM ao Traduzir Especifica{\c{c}}{\~o}es
             de Neg{\'o}cio em Procedimentos Anal{\'i}ticos sobre Dados

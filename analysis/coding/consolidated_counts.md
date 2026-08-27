@@ -2,7 +2,7 @@
 
 Divergências: 282 | reject dropadas: 11 | revise reatribuídas (AGENTE→LACUNA/TIMING): 11 | mantidas: 271
 
-## Modos de falha do AGENTE (consolidados)
+## Modos de desvio do AGENTE (consolidados)
 
 | classe | total | claude | gpt | nº traces |
 |---|--:|--:|--:|--:|

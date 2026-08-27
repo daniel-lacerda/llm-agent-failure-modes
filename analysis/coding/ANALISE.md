@@ -1,4 +1,4 @@
-# Análise dos 60 traces — modos de falha
+# Análise dos 60 traces — modos de desvio
 
 **Proveniência:** derivado **exclusivamente** dos 60 traces crus (`data/traces/`), dos dois jobs Spark
 (`reference/workflow_analytics_monthly/job.py`, `reference/revenue_engine_events/job.py`), do parquet Gold e do prompt.
@@ -53,11 +53,11 @@ forma fundamentada — o resultado central que justifica abandonar o eixo binár
 
 ---
 
-## 2. Taxonomia consolidada dos modos de falha do AGENTE
+## 2. Taxonomia consolidada dos modos de desvio do AGENTE
 
 As ~40 etiquetas cruas (muitas `NEW:` singletons) foram consolidadas em famílias canônicas (`finalize.py:fam()`),
 seguindo as reabsorções sugeridas pelos verificadores. As `NEW:` de dedup/janela/ticket/suavização eram
-`LACUNA` e viraram "lacunas metodológicas" (§4), não modos de falha.
+`LACUNA` e viraram "lacunas metodológicas" (§4), não modos de desvio.
 
 | classe (AGENTE) | total | claude | gpt | nº traces | passo |
 |---|--:|--:|--:|--:|:--|
@@ -75,7 +75,7 @@ seguindo as reabsorções sugeridas pelos verificadores. As `NEW:` de dedup/jane
 
 (Narrativa verbatim caso-a-caso de **todas** as 184 em `NARRATIVA.md`.)
 
-### 2.1 `CONFLACAO_REAL_TEMPLATE` — o modo de falha mestre (43 traces)
+### 2.1 `CONFLACAO_REAL_TEMPLATE` — o modo de desvio mestre (43 traces)
 Decidir `is_active` contando/observando instâncias `type='REAL'` (execuções por cliente) em vez de verificar a
 existência de um **TEMPLATE** ativo (`type='TEMPLATE' AND parentId IS NULL AND active=1`). Equilibrado entre
 os modelos (claude 32 / gpt 28).
